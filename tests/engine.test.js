@@ -35,3 +35,14 @@ test("project validation accepts a generated layer and rejects wrong formats", (
   assert.equal(engine.validateProject(project), true);
   assert.throws(() => engine.validateProject({ format: "wrong" }), /Unsupported project format/);
 });
+
+test("SVG import attribute policy blocks active and external references", () => {
+  const engine = loadEngine();
+  assert.equal(engine.isSafeSvgAttribute("fill", "url(#local-gradient)"), true);
+  assert.equal(engine.isSafeSvgAttribute("href", "#local-symbol"), true);
+  assert.equal(engine.isSafeSvgAttribute("onload", "alert(1)"), false);
+  assert.equal(engine.isSafeSvgAttribute("href", "https://example.com/image.svg"), false);
+  assert.equal(engine.isSafeSvgAttribute("filter", "url(https://example.com/filter.svg#fx)"), false);
+  assert.equal(engine.isSafeSvgAttribute("style", "fill:url(https://example.com/a.svg#x)"), false);
+  assert.equal(engine.isSafeSvgAttribute("href", "data:image/svg+xml;base64,PHN2Zz4="), false);
+});
