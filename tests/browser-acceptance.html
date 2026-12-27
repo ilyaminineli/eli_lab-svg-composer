@@ -38,7 +38,7 @@
   if(selectionBeforeNudge.layerId!==layerId||selectionBeforeNudge.nodeIds.indexOf(nodeId)<0)throw Error("selected object state was lost before keyboard nudge: "+JSON.stringify(selectionBeforeNudge));
   if(doc.activeElement&&doc.activeElement.blur)doc.activeElement.blur();
   var arrowEvent=new win.KeyboardEvent("keydown",{key:"ArrowRight",code:"ArrowRight",bubbles:true,cancelable:true});
-  path.dispatchEvent(arrowEvent);
+  svg.dispatchEvent(arrowEvent);
   if(!arrowEvent.defaultPrevented)throw Error("keyboard listener did not consume ArrowRight; key="+arrowEvent.key+" active="+doc.activeElement.tagName);
   var nudged=app.getProject(),nl=nudged.layers.find(function(l){return l.id===layerId;}),nn=find(nl.tree,nodeId);
   if(!nn||nn.attrs.transform===rn.attrs.transform)throw Error("ArrowRight did not nudge selected object; before="+rn.attrs.transform+" after="+(nn&&nn.attrs.transform));
