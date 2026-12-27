@@ -328,3 +328,12 @@ test("SVG and PNG export serialize a clean artboard snapshot without editor over
   assert.ok(app.includes("function exportPng(){var url=URL.createObjectURL(new Blob([serializeExportSvg()]"));
   assert.match(html,/id="export-png"/);
 });
+
+test("document-space transform helpers are shared across inspector, keyboard and adapter scopes",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(app,/function layerMatrix\(layer\)/);
+  assert.match(app,/function matrixText\(m\)/);
+  assert.match(app,/function nodeDocumentBounds\(layer,id\)/);
+  assert.match(app,/function translateNodeDocument\(layer,id,dx,dy\)/);
+  assert.match(app,/selectedObjects\(layer\)\.forEach\(function\(node\).*translateNodeDocument\(layer,node\.nodeId,dx,dy\)/);
+});
