@@ -46,3 +46,21 @@ test("SVG import attribute policy blocks active and external references", () => 
   assert.equal(engine.isSafeSvgAttribute("style", "fill:url(https://example.com/a.svg#x)"), false);
   assert.equal(engine.isSafeSvgAttribute("href", "data:image/svg+xml;base64,PHN2Zz4="), false);
 });
+
+test("native SVG primitive factory builds editable object layers", () => {
+  const engine = loadEngine();
+  for (const tag of ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text"]) {
+    const layer = engine.createPrimitiveLayer(tag, 1200, 900, "mono");
+    assert.equal(layer.tree.children[0].tag, tag);
+    assert.equal(layer.source.primitiveType, tag);
+    assert.ok(layer.bounds.width > 0 && layer.bounds.height > 0);
+  }
+});
+test("preset scope is persisted and evaluated for the selected layer", () => {
+  const engine = loadEngine();
+  const stage = engine.createStage("halation");
+  stage.scope = { type: "layer", layerId: "layer-a" };
+  const evaluated = engine.evaluatePipeline([stage]);
+  assert.equal(evaluated[0].scope.type, "layer");
+  assert.equal(evaluated[0].scope.layerId, "layer-a");
+});
