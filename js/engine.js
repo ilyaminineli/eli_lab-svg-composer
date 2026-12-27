@@ -89,6 +89,119 @@
     for(var i=0;i<7;i++)children.push(node("line",{x1:c.width*.63,y1:c.height*.68+i*12,x2:c.width-m,y2:c.height*.68+i*12,stroke:p.secondary,"stroke-width":1}));
     return {name:"TYPE SPECIMEN",tree:group("Type Specimen",children),bounds:{x:m,y:m,width:c.width-2*m,height:c.height-2*m}};
   }});
+  var sceneFamilies = [
+    {id:"station-crossing",name:"Station / Crossing",slotIds:["paper","architecture","railway","train","signals","figure","annotation"]},
+    {id:"street-corner",name:"Street Corner",slotIds:["sky","architecture","street","vegetation","vehicles","annotation"]},
+    {id:"interior-room",name:"Interior / Room",slotIds:["architecture","windows","furniture","objects","annotation"]},
+    {id:"landscape",name:"Landscape",slotIds:["sky","terrain","vegetation","foreground","annotation"]},
+    {id:"editorial-environment",name:"Editorial Environment",slotIds:["surface","hero-object","supporting-forms","annotation"]}
+  ];
+  function sceneSlot(idValue,label,description,enabled){return {id:idValue,label:label,description:description||label,enabled:enabled!==false,locked:false,version:1};}
+  function makeSceneLayer(name,slotId,children,bounds){
+    return {id:id("layer"),name:name,kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:bounds,tree:group(name,children),source:{type:"scene-assembly",slotId:slotId,editable:true}};
+  }
+  function buildStationScene(c){
+    var r=random(c.seed),p=c.palette,w=c.width,h=c.height,layers=[],ink=p.ink,mid=p.secondary,accent=p.accent,m=w*.055;
+    var paper=[node("rect",{x:0,y:0,width:w,height:h,fill:p.background}),node("rect",{x:m,y:m,width:w-2*m,height:h-2*m,fill:"none",stroke:ink,"stroke-width":2}),node("path",{d:"M "+(m+18)+" "+(m+18)+" h 26 M "+(w-m-18)+" "+(m+18)+" h -26 M "+(m+18)+" "+(h-m-18)+" h 26 M "+(w-m-18)+" "+(h-m-18)+" h -26",fill:"none",stroke:mid,"stroke-width":1})];
+    for(var i=0;i<92;i++){var x=m+24+r()*(w-2*m-48),y=m+24+r()*(h-2*m-48);paper.push(node("circle",{cx:x,cy:y,r:.5+r()*1.8,fill:i%4?ink:mid,opacity:.06+r()*.13}));}
+    layers.push(makeSceneLayer("01 / PAPER & FIELD","paper",paper,{x:0,y:0,width:w,height:h}));
+    var ax=w*.12,ay=h*.22,aw=w*.52,ah=h*.27,roof=h*.18;
+    var architecture=[node("rect",{x:ax,y:ay,width:aw,height:ah,fill:p.background,stroke:ink,"stroke-width":5}),node("polygon",{points:(ax-28)+","+ay+" "+(ax+aw*.12)+","+roof+" "+(ax+aw*.9)+","+roof+" "+(ax+aw+28)+","+ay,fill:mid,stroke:ink,"stroke-width":5}),node("rect",{x:ax+34,y:ay+44,width:aw-68,height:ah-80,fill:"none",stroke:ink,"stroke-width":2})];
+    for(var wi=0;wi<5;wi++){var wx=ax+58+wi*(aw-116)/5;architecture.push(node("rect",{x:wx,y:ay+74,width:aw*.085,height:ah*.43,fill:wi%2?mid:p.background,stroke:ink,"stroke-width":3}));}
+    architecture.push(node("rect",{x:ax+aw*.33,y:ay+ah*.43,width:aw*.18,height:ah*.57,fill:mid,stroke:ink,"stroke-width":3}));
+    var py=h*.57;architecture.push(node("polygon",{points:"0 "+(py+38)+" "+w*.72+" "+(py+38)+" "+w*.92+" "+(py+105)+" 0 "+(py+105),fill:mid,stroke:ink,"stroke-width":3}),node("path",{d:"M 0 "+(py+25)+" H "+(w*.75)+" L "+(w*.94)+" "+(py+89),fill:"none",stroke:ink,"stroke-width":7}));
+    for(var post=0;post<5;post++){var px=ax+post*aw*.19;architecture.push(node("rect",{x:px,y:ay+ah-5,width:12,height:py-ay-ah+14,fill:ink}));}
+    layers.push(makeSceneLayer("02 / STATION & PLATFORM","architecture",architecture,{x:0,y:roof,width:w*.94,height:py+105-roof}));
+    var horizon=h*.63,bottom=h*.96,vx=w*.69,rail=[node("polygon",{points:(vx-78)+","+horizon+" "+(vx+78)+","+horizon+" "+(w*.98)+","+bottom+" "+(w*.36)+","+bottom,fill:"#c2c0b4",stroke:ink,"stroke-width":4}),node("path",{d:"M "+(vx-28)+" "+horizon+" L "+(w*.47)+" "+bottom+" M "+(vx+28)+" "+horizon+" L "+(w*.81)+" "+bottom,fill:"none",stroke:ink,"stroke-width":10})];
+    for(var sl=0;sl<25;sl++){var t=sl/24,yy=horizon+Math.pow(t,1.5)*(bottom-horizon),half=14+t*w*.18,cx=vx+t*(w*.62-vx);rail.push(node("line",{x1:cx-half,y1:yy,x2:cx+half,y2:yy+3+t*7,stroke:ink,"stroke-width":1.2+t*5,opacity:.72+r()*.28}));}
+    rail.push(node("path",{d:"M 0 "+(h*.79)+" L "+(w*.38)+" "+(h*.79)+" L "+(w*.52)+" "+(h*.92)+" L 0 "+(h*.92)+" Z",fill:p.background,stroke:ink,"stroke-width":3}));
+    for(var mark=0;mark<6;mark++){var mx=w*.04+mark*w*.045;rail.push(node("line",{x1:mx,y1:h*.81,x2:mx+36,y2:h*.9,stroke:ink,"stroke-width":8}));}
+    layers.push(makeSceneLayer("03 / TRACKS & CROSSING PATH","railway",rail,{x:0,y:horizon,width:w,height:bottom-horizon}));
+    var tx=w*.69,ty=h*.34,tw=w*.24,th=h*.22,train=[node("path",{d:"M "+tx+" "+(ty+th*.26)+" Q "+(tx+8)+" "+(ty-14)+" "+(tx+tw*.2)+" "+(ty-14)+" H "+(tx+tw*.88)+" Q "+(tx+tw)+" "+(ty-14)+" "+(tx+tw)+" "+(ty+th*.25)+" V "+(ty+th)+" H "+tx+" Z",fill:accent,stroke:ink,"stroke-width":5}),node("rect",{x:tx+20,y:ty+16,width:tw-40,height:th*.42,fill:p.background,stroke:ink,"stroke-width":3})];
+    for(var win=0;win<4;win++)train.push(node("rect",{x:tx+32+win*(tw-76)/4,y:ty+26,width:tw*.13,height:th*.29,fill:mid,stroke:ink,"stroke-width":2}));
+    train.push(node("line",{x1:tx+8,y1:ty+th*.69,x2:tx+tw-8,y2:ty+th*.69,stroke:ink,"stroke-width":4}),node("circle",{cx:tx+tw*.22,cy:ty+th*.98,r:13,fill:ink}),node("circle",{cx:tx+tw*.78,cy:ty+th*.98,r:13,fill:ink}));
+    layers.push(makeSceneLayer("04 / LOCAL TRAIN","train",train,{x:tx,y:ty-15,width:tw,height:th+30}));
+    var mx0=w*.86,signals=[node("line",{x1:mx0,y1:h*.27,x2:mx0,y2:h*.67,stroke:ink,"stroke-width":9}),node("rect",{x:mx0-22,y:h*.29,width:44,height:94,fill:mid,stroke:ink,"stroke-width":4}),node("circle",{cx:mx0,cy:h*.33,r:12,fill:accent,stroke:ink,"stroke-width":3}),node("circle",{cx:mx0,cy:h*.39,r:12,fill:p.background,stroke:ink,"stroke-width":3}),node("line",{x1:w*.56,y1:h*.72,x2:w*.95,y2:h*.72,stroke:ink,"stroke-width":8}),node("line",{x1:w*.56,y1:h*.72-11,x2:w*.95,y2:h*.72-11,stroke:accent,"stroke-width":3}),node("path",{d:"M "+(w*.1)+" "+(h*.2)+" Q "+(w*.48)+" "+(h*.09)+" "+(w*.83)+" "+(h*.23),stroke:ink,"stroke-width":2,fill:"none"})];
+    for(var stripe=0;stripe<9;stripe++){var bx=w*.56+stripe*w*.043;signals.push(node("line",{x1:bx,y1:h*.72-3,x2:bx+18,y2:h*.72+3,stroke:stripe%2?ink:accent,"stroke-width":5}));}
+    layers.push(makeSceneLayer("05 / SIGNALS & OVERHEAD WIRES","signals",signals,{x:w*.1,y:h*.09,width:w*.85,height:h*.63}));
+    var fx=w*.25,fy=h*.68,figure=[node("ellipse",{cx:fx+20,cy:fy+82,rx:31,ry:8,fill:ink,opacity:.22}),node("circle",{cx:fx,cy:fy,r:16,fill:mid,stroke:ink,"stroke-width":3}),node("path",{d:"M "+(fx-20)+" "+(fy+20)+" Q "+fx+" "+(fy+10)+" "+(fx+19)+" "+(fy+23)+" L "+(fx+25)+" "+(fy+68)+" L "+(fx-24)+" "+(fy+68)+" Z",fill:mid,stroke:ink,"stroke-width":4}),node("path",{d:"M "+(fx-9)+" "+(fy+67)+" L "+(fx-18)+" "+(fy+107)+" M "+(fx+13)+" "+(fy+67)+" L "+(fx+25)+" "+(fy+107),stroke:ink,"stroke-width":8,"stroke-linecap":"round"}),node("path",{d:"M "+(fx-18)+" "+(fy+28)+" L "+(fx-38)+" "+(fy+59)+" M "+(fx+15)+" "+(fy+29)+" L "+(fx+38)+" "+(fy+50),stroke:ink,"stroke-width":7,"stroke-linecap":"round"})];
+    layers.push(makeSceneLayer("06 / WAITING FIGURE","figure",figure,{x:fx-45,y:fy-20,width:90,height:132}));
+    var annotations=[node("text",{x:w*.065,y:h*.105,fill:ink,"font-family":"monospace","font-size":18,"letter-spacing":3},"ELI LAB / FIELD STUDY"),node("text",{x:w*.065,y:h*.91,fill:ink,"font-family":"serif","font-size":38,"font-weight":"700"},"PATHS CROSSING"),node("text",{x:w*.065,y:h*.945,fill:ink,"font-family":"monospace","font-size":15,"letter-spacing":2},"駅前踏切 — STATION / 001"),node("rect",{x:w*.67,y:h*.82,width:w*.25,height:h*.075,fill:p.background,stroke:ink,"stroke-width":2}),node("text",{x:w*.685,y:h*.85,fill:ink,"font-family":"monospace","font-size":13},"PLATFORM / LOCAL LINE"),node("text",{x:w*.685,y:h*.875,fill:mid,"font-family":"monospace","font-size":10},"ARRIVAL : 06:42 / NO. 07")];
+    layers.push(makeSceneLayer("07 / EDITORIAL ANNOTATION","annotation",annotations,{x:w*.05,y:h*.07,width:w*.88,height:h*.9}));
+    return {name:"PATHS CROSSING / STATION",family:"station-crossing",width:w,height:h,seed:c.seed,layers:layers,slots:[
+      sceneSlot("paper","PAPER / REGISTRATION","Paper field and deterministic fibre marks"),
+      sceneSlot("architecture","STATION / PLATFORM","Station roof, facade, windows, supports and platform"),
+      sceneSlot("railway","TRACKS / CROSSING","Perspective ballast, rails, sleepers and road"),
+      sceneSlot("train","TRAIN CARRIAGE","Independent train carriage assembly"),
+      sceneSlot("signals","SIGNALS / BARRIER","Signal mast, lamps, barrier and overhead wire"),
+      sceneSlot("figure","WAITING FIGURE","Person silhouette and ground shadow"),
+      sceneSlot("annotation","EDITORIAL ANNOTATION","Station signage, Japanese label and caption")
+    ]};
+  }
+  function buildStreetScene(c){
+    var p=c.palette,w=c.width,h=c.height,m=w*.06,layers=[];
+    function add(name,slot,children,bounds){layers.push(makeSceneLayer(name,slot,children,bounds));}
+    add("01 / SKY & FIELD","sky",[node("rect",{x:0,y:0,width:w,height:h,fill:p.background}),node("circle",{cx:w*.8,cy:h*.14,r:55,fill:p.accent,opacity:.6})],{x:0,y:0,width:w,height:h*.4});
+    var buildings=[node("rect",{x:m,y:h*.22,width:w*.4,height:h*.48,fill:p.secondary,stroke:p.ink,"stroke-width":4}),node("polygon",{points:m+","+(h*.22)+" "+(m+90)+","+(h*.12)+" "+(m+w*.4)+","+(h*.22),fill:p.background,stroke:p.ink,"stroke-width":4}),node("rect",{x:w*.52,y:h*.17,width:w*.37,height:h*.53,fill:p.background,stroke:p.ink,"stroke-width":4})];
+    for(var i=0;i<6;i++)buildings.push(node("rect",{x:m+25+i*48,y:h*.3,width:30,height:55,fill:p.background,stroke:p.ink,"stroke-width":2}));
+    for(var j=0;j<4;j++)buildings.push(node("rect",{x:w*.56+j*76,y:h*.25,width:48,height:76,fill:p.secondary,stroke:p.ink,"stroke-width":2}));
+    add("02 / BUILDINGS","architecture",buildings,{x:m,y:h*.12,width:w*.84,height:h*.58});
+    add("03 / ROAD & PAVEMENT","street",[node("polygon",{points:"0 "+(h*.69)+" "+w+" "+(h*.69)+" "+w+" "+h+" 0 "+h,fill:"#c0beb4",stroke:p.ink,"stroke-width":3}),node("path",{d:"M "+(w*.45)+" "+(h*.7)+" L "+(w*.39)+" "+h+" M "+(w*.55)+" "+(h*.7)+" L "+(w*.61)+" "+h,stroke:p.ink,"stroke-width":4,fill:"none"})],{x:0,y:h*.69,width:w,height:h*.31});
+    var objects=[];for(var k=0;k<4;k++){var x=w*(.13+k*.23);objects.push(node("line",{x1:x,y1:h*.55,x2:x,y2:h*.79,stroke:p.ink,"stroke-width":5}),node("circle",{cx:x,cy:h*.52,r:13,fill:p.accent,stroke:p.ink,"stroke-width":3}));}
+    add("04 / STREET FURNITURE","street",objects,{x:w*.1,y:h*.48,width:w*.72,height:h*.35});
+    add("05 / ANNOTATION","annotation",[node("text",{x:m,y:h*.09,fill:p.ink,"font-family":"monospace","font-size":17},"ELI LAB / URBAN OBSERVATION"),node("text",{x:m,y:h*.94,fill:p.ink,"font-family":"serif","font-size":36,"font-weight":"700"},"STREET CORNER")],{x:m,y:h*.06,width:w*.8,height:h*.9});
+    return {name:"STREET CORNER / STUDY",family:"street-corner",width:w,height:h,layers:layers,slots:[sceneSlot("sky","SKY / LIGHT"),sceneSlot("architecture","BUILDINGS"),sceneSlot("street","ROAD / STREET OBJECTS"),sceneSlot("vegetation","VEGETATION","Trees and street planting",false),sceneSlot("vehicles","VEHICLES","Cars, bicycles and transit",false),sceneSlot("annotation","ANNOTATION")]};
+  }
+  function buildInteriorScene(c){
+    var p=c.palette,w=c.width,h=c.height,layers=[];
+    function add(name,slot,children,bounds){layers.push(makeSceneLayer(name,slot,children,bounds));}
+    add("01 / WALL & FLOOR","architecture",[node("rect",{x:0,y:0,width:w,height:h,fill:p.background}),node("polygon",{points:"0 "+(h*.68)+" "+w*.12+" "+(h*.53)+" "+w+" "+(h*.53)+" "+w+" "+h+" 0 "+h,fill:p.secondary,stroke:p.ink,"stroke-width":4}),node("line",{x1:0,y1:h*.68,x2:w,y2:h*.53,stroke:p.ink,"stroke-width":3})],{x:0,y:0,width:w,height:h});
+    add("02 / WINDOW & LIGHT","windows",[node("rect",{x:w*.13,y:h*.12,width:w*.32,height:h*.45,fill:"none",stroke:p.ink,"stroke-width":8}),node("line",{x1:w*.29,y1:h*.12,x2:w*.29,y2:h*.57,stroke:p.ink,"stroke-width":4}),node("line",{x1:w*.13,y1:h*.34,x2:w*.45,y2:h*.34,stroke:p.ink,"stroke-width":4}),node("polygon",{points:w*.13+","+(h*.57)+" "+w*.45+","+(h*.57)+" "+w*.7+","+h+" "+w*.02+","+h,fill:p.accent,opacity:.16})],{x:w*.02,y:h*.1,width:w*.68,height:h*.9});
+    add("03 / TABLE & FURNITURE","furniture",[node("rect",{x:w*.48,y:h*.54,width:w*.34,height:h*.055,fill:p.ink}),node("line",{x1:w*.52,y1:h*.595,x2:w*.49,y2:h*.88,stroke:p.ink,"stroke-width":10}),node("line",{x1:w*.78,y1:h*.595,x2:w*.82,y2:h*.88,stroke:p.ink,"stroke-width":10}),node("rect",{x:w*.59,y:h*.43,width:w*.12,height:h*.1,fill:p.accent,stroke:p.ink,"stroke-width":3})],{x:w*.45,y:h*.4,width:w*.4,height:h*.5});
+    add("04 / OBJECTS","objects",[node("circle",{cx:w*.76,cy:h*.45,r:28,fill:p.secondary,stroke:p.ink,"stroke-width":3}),node("path",{d:"M "+(w*.76)+" "+(h*.42)+" v -60",stroke:p.ink,"stroke-width":4}),node("path",{d:"M "+(w*.7)+" "+(h*.37)+" Q "+(w*.76)+" "+(h*.25)+" "+(w*.82)+" "+(h*.37),fill:"none",stroke:p.ink,"stroke-width":3})],{x:w*.66,y:h*.23,width:w*.2,height:h*.3});
+    add("05 / ANNOTATION","annotation",[node("text",{x:w*.07,y:h*.9,fill:p.ink,"font-family":"serif","font-size":34,"font-weight":"700"},"A ROOM / A LIGHT"),node("text",{x:w*.07,y:h*.94,fill:p.ink,"font-family":"monospace","font-size":13},"INTERIOR STUDY — 002")],{x:w*.05,y:h*.85,width:w*.8,height:h*.12});
+    return {name:"INTERIOR / ROOM STUDY",family:"interior-room",width:w,height:h,layers:layers,slots:[sceneSlot("architecture","WALL / FLOOR"),sceneSlot("windows","WINDOW / LIGHT"),sceneSlot("furniture","FURNITURE"),sceneSlot("objects","ROOM OBJECTS"),sceneSlot("annotation","ANNOTATION")]};
+  }
+  function buildLandscapeScene(c){
+    var p=c.palette,w=c.width,h=c.height,r=random(c.seed),layers=[];
+    function add(name,slot,children,bounds){layers.push(makeSceneLayer(name,slot,children,bounds));}
+    add("01 / SKY","sky",[node("rect",{x:0,y:0,width:w,height:h*.7,fill:p.background}),node("circle",{cx:w*.78,cy:h*.2,r:h*.07,fill:p.accent,opacity:.8}),node("path",{d:"M 0 "+(h*.48)+" Q "+(w*.22)+" "+(h*.22)+" "+(w*.44)+" "+(h*.49)+" T "+w+" "+(h*.42),fill:"none",stroke:p.secondary,"stroke-width":4})],{x:0,y:0,width:w,height:h*.7});
+    add("02 / DISTANT TERRAIN","terrain",[node("path",{d:"M 0 "+(h*.62)+" Q "+(w*.2)+" "+(h*.43)+" "+(w*.38)+" "+(h*.61)+" T "+w+" "+(h*.55)+" V "+h+" H 0 Z",fill:p.secondary,stroke:p.ink,"stroke-width":3})],{x:0,y:h*.42,width:w,height:h*.58});
+    var plants=[];for(var i=0;i<5;i++){var x=w*(.08+i*.2),y=h*(.65+r()*.12);plants.push(node("path",{d:"M "+x+" "+y+" q 50 -85 110 0",stroke:p.ink,fill:"none","stroke-width":2}));}
+    add("03 / VEGETATION","vegetation",plants,{x:0,y:h*.55,width:w,height:h*.35});
+    add("04 / FOREGROUND","foreground",[node("path",{d:"M 0 "+(h*.8)+" Q "+(w*.4)+" "+(h*.68)+" "+w+" "+(h*.8)+" V "+h+" H 0 Z",fill:p.ink,opacity:.14}),node("path",{d:"M "+(w*.12)+" "+h+" L "+(w*.33)+" "+(h*.68)+" L "+(w*.55)+" "+h,fill:"none",stroke:p.ink,"stroke-width":3})],{x:0,y:h*.68,width:w,height:h*.32});
+    add("05 / ANNOTATION","annotation",[node("text",{x:w*.07,y:h*.91,fill:p.ink,"font-family":"serif","font-size":38,"font-weight":"700"},"FIELD / LANDSCAPE"),node("text",{x:w*.07,y:h*.95,fill:p.ink,"font-family":"monospace","font-size":14},"LAND STUDY — 003")],{x:w*.05,y:h*.86,width:w*.8,height:h*.12});
+    return {name:"FIELD / LANDSCAPE STUDY",family:"landscape",width:w,height:h,layers:layers,slots:[sceneSlot("sky","SKY / LIGHT"),sceneSlot("terrain","TERRAIN"),sceneSlot("vegetation","VEGETATION"),sceneSlot("foreground","FOREGROUND"),sceneSlot("annotation","ANNOTATION")]};
+  }
+  function buildEditorialScene(c){
+    var p=c.palette,w=c.width,h=c.height,layers=[];
+    var paper=[node("rect",{x:0,y:0,width:w,height:h,fill:p.background}),node("rect",{x:w*.09,y:h*.1,width:w*.82,height:h*.8,fill:"none",stroke:p.ink,"stroke-width":3}),node("path",{d:"M "+(w*.13)+" "+(h*.22)+" H "+(w*.87)+" M "+(w*.13)+" "+(h*.78)+" H "+(w*.87),stroke:p.secondary,"stroke-width":2})];
+    layers.push(makeSceneLayer("01 / PAPER & GRID","surface",paper,{x:0,y:0,width:w,height:h}));
+    var hero=[node("circle",{cx:w*.5,cy:h*.47,r:Math.min(w,h)*.2,fill:p.secondary,stroke:p.ink,"stroke-width":4}),node("rect",{x:w*.38,y:h*.34,width:w*.24,height:h*.26,fill:p.background,stroke:p.ink,"stroke-width":3}),node("path",{d:"M "+(w*.3)+" "+(h*.47)+" H "+(w*.7),stroke:p.ink,"stroke-width":2})];
+    layers.push(makeSceneLayer("02 / HERO OBJECT","hero-object",hero,{x:w*.25,y:h*.2,width:w*.5,height:h*.55}));
+    var annotation=[node("text",{x:w*.13,y:h*.17,fill:p.ink,"font-family":"monospace","font-size":16},"ELI LAB / OBJECT ARCHIVE"),node("text",{x:w*.13,y:h*.73,fill:p.ink,"font-family":"serif","font-size":42,"font-weight":"700"},"FORM / STUDY"),node("text",{x:w*.13,y:h*.81,fill:p.ink,"font-family":"monospace","font-size":14},"SPECIMEN 004 — COMPOSITION")];
+    layers.push(makeSceneLayer("03 / TYPOGRAPHY","annotation",annotation,{x:w*.1,y:h*.1,width:w*.8,height:h*.8}));
+    return {name:"EDITORIAL ENVIRONMENT / 004",family:"editorial-environment",width:w,height:h,layers:layers,slots:[sceneSlot("surface","PAPER / GRID"),sceneSlot("hero-object","HERO OBJECT"),sceneSlot("supporting-forms","SUPPORTING FORMS","Additional structures",false),sceneSlot("annotation","TYPOGRAPHY")]};
+  }
+  function generateScene(family,raw){
+    var c=context(raw),builders={"station-crossing":buildStationScene,"street-corner":buildStreetScene,"interior-room":buildInteriorScene,"landscape":buildLandscapeScene,"editorial-environment":buildEditorialScene};
+    if(!builders[family])throw new Error("Unknown scene family: "+family);
+    var scene=builders[family](c);scene.seed=c.seed;return scene;
+  }
+  function createSceneRecipe(scene){
+    return {id:id("recipe"),version:1,family:scene.family,seed:scene.seed,name:scene.name,slots:clone(scene.slots),generatorVersion:1,source:"svg-composer-scene-builder"};
+  }
+  function applySceneLocks(scene,recipe,previousLayers){
+    if(!recipe||!Array.isArray(recipe.slots)||!previousLayers)return scene;
+    recipe.slots.forEach(function(slot){
+      if(!slot.locked)return;
+      var old=previousLayers.find(function(l){return l.source&&l.source.slotId===slot.id;});
+      var fresh=scene.layers.find(function(l){return l.source&&l.source.slotId===slot.id;});
+      if(old&&fresh){fresh.tree=clone(old.tree);fresh.source=clone(old.source);fresh.id=old.id;}
+    });
+    return scene;
+  }
+
 
   var presets = [
     {id:"halation",name:"HALATION / BLOOM",symbol:"◉",category:"OPTICS",intensity:24,renderer:"halation"},
@@ -227,7 +340,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,createPrimitiveLayer:createPrimitiveLayer,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,generateScene:generateScene,createSceneRecipe:createSceneRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,render:render
   };
 })(globalThis);

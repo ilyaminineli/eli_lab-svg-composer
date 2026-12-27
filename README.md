@@ -47,3 +47,8 @@ Do not make SVG filters the universal physical-media backend. Use them where the
 
 Detailed integration target and acceptance contracts: [HENKEI HYBRID MATERIAL GRAPH](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/HYBRID_MATERIAL_GRAPH.md).
 
+
+
+## Scene builder
+
+The Scene Builder generates complete editable environments, not only abstract patterns. Initial scene families are Station / Crossing, Street Corner, Interior / Room, Landscape and Editorial Environment. Each scene is assembled from semantic, independent vector groups (for example paper, architecture, tracks, train, signals, figure and annotation). A scene recipe records family, seed, generator version and variation slots. The station acceptance scene is inspired by HENKEI's Paths Crossing / Station fixture but is authored as a standalone SVG Composer composition; it does not import HENKEI project files or its renderer.
