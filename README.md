@@ -127,3 +127,8 @@ The browser acceptance test launches Chromium against the actual local applicati
 ## Shared multi-object transforms (C0.11)
 
 Shift-select objects in the hierarchy or on the artboard to expose a shared transform frame. Drag the frame to translate the selection, use its edge/corner handles to scale, or use the upper handle to rotate. The operation is applied as a document-space affine delta and converted back through each object's parent transform; it does not wrap, flatten or reparent selected objects. Selected descendants are excluded when an ancestor is already selected, preventing the same geometry from being transformed twice. Each gesture is committed as one project-history operation. Individual object identities and local geometry remain intact.
+
+
+## Object arrangement tools (C0.12)
+
+Multi-selection now includes six alignment commands (left, horizontal centre, right, top, vertical middle and bottom) and horizontal/vertical distribution. Alignment uses the union of selected document-space bounds. Distribution sorts objects along the chosen axis and spaces their bounding edges evenly between the outermost objects. Each object's change is applied as a document-space translation converted through its own parent transform; no temporary grouping or geometry flattening is used. Distribution is enabled for three or more objects.
