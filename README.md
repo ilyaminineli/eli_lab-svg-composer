@@ -32,3 +32,18 @@ The engine contains the project model, seeded generator registry, versioned pres
 When integrated, generator and preset definitions should adapt to HENKEI's editable-definition and instance model, use the canonical ELIHK project as the source of truth, dispatch changes through HENKEI command/history APIs and render through HENKEI's canonical frame renderer. SVG remains interchange and delivery format, not a replacement project format.
 
 This repository is currently a development foundation. It does not yet implement the HENKEI adapter or claim renderer parity.
+
+## HENKEI integration boundary
+
+SVG Composer remains an independently testable authoring workflow, not a competing project system. Its most reusable contribution to HENKEI is the separation between editable SVG source trees and an ordered, versioned stage pipeline. Keep geometry editable until an operation genuinely needs raster samples.
+
+The next integration should adapt:
+- generator definitions and editable SVG element descriptors into HENKEI SCENE definitions/instances;
+- stage descriptors into the shared HENKEI render-effect/process descriptor model;
+- SVG-native morphology, compositing, turbulence, displacement and per-plate registration into vector-native or hybrid MATERIAL operators;
+- explicit geometry-to-mask/coverage conversion for physical print/film operations.
+
+Do not make SVG filters the universal physical-media backend. Use them where their semantics are appropriate; use typed raster fields for radiance, negative density, paper reflectance, ink coverage, registration and defects. HENKEI owns ELIHK persistence, command history, MATERIAL authoring and canonical preview/OUTPUT evaluation. The workflow app shell and private local project store are not embedded.
+
+Detailed integration target and acceptance contracts: [HENKEI HYBRID MATERIAL GRAPH](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/HYBRID_MATERIAL_GRAPH.md).
+
