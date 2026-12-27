@@ -138,6 +138,24 @@
   function download(blob,name){var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1200);}
   function exportSvg(){var svg=$("#artboard").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("version","1.1");svg.setAttribute("width",project.document.width);svg.setAttribute("height",project.document.height);download(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}),safeName(project.name)+".svg");toast("SVG EXPORTED");}
   function exportPng(){var svg=$("#artboard").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width",project.document.width);svg.setAttribute("height",project.document.height);var url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"})),img=new Image();img.onload=function(){var c=document.createElement("canvas");c.width=project.document.width;c.height=project.document.height;var ctx=c.getContext("2d");ctx.drawImage(img,0,0);c.toBlob(function(blob){if(blob)download(blob,safeName(project.name)+".png");URL.revokeObjectURL(url);toast("PNG EXPORTED");},"image/png");};img.onerror=function(){URL.revokeObjectURL(url);toast("PNG EXPORT FAILED");};img.src=url;}
+  function saveSceneRecipe(){
+    if(!project.sceneRecipe){toast("NO SCENE RECIPE TO SAVE");return;}
+    var recipe=E.createSceneRecipe({family:project.sceneRecipe.family,seed:project.seed,name:project.name,width:project.document.width,height:project.document.height,palette:project.palette,slots:project.sceneRecipe.slots,layers:project.layers});
+    download(new Blob([JSON.stringify(recipe,null,2)],{type:"application/json;charset=utf-8"}),safeName(recipe.name)+".eliscene");
+    toast("SCENE RECIPE EXPORTED");
+  }
+  function openSceneRecipe(file){
+    var reader=new FileReader();
+    reader.onload=function(){try{
+      var recipe=JSON.parse(String(reader.result));E.validateSceneRecipe(recipe);
+      var scene=E.restoreSceneFromRecipe(recipe);
+      project.layers=scene.layers;project.sceneRecipe=recipe;project.name=scene.name;project.seed=scene.seed;project.palette=scene.palette;
+      project.document.width=scene.width;project.document.height=scene.height;project.document.viewBox=[0,0,scene.width,scene.height];
+      selectedLayer=null;activeSceneRecipe=E.clone(recipe);history=[];historyIndex=-1;snapshot();renderAll();renderSceneSlots();
+      $("#save-status").textContent="UNSAVED";toast("SCENE RECIPE OPENED");
+    }catch(error){toast("SCENE RECIPE FAILED: "+error.message);}};
+    reader.readAsText(file);
+  }
   function exportProject(){download(new Blob([JSON.stringify(project,null,2)],{type:"application/json;charset=utf-8"}),safeName(project.name)+".elisc");}
   function saveProject(){try{localStorage.setItem("eli-lab-svg-composer:last-project",JSON.stringify(project));$("#save-status").textContent="SAVED";exportProject();toast("PROJECT SAVED");}catch(e){toast("SAVE FAILED: "+e.message);}}
   function openProject(data){E.validateProject(data);project=E.clone(data);selectedLayer=null;activeSceneRecipe=project.sceneRecipe?E.clone(project.sceneRecipe):null;history=[];historyIndex=-1;snapshot();renderAll();$("#save-status").textContent="OPENED";$$(".palette").forEach(function(b){b.classList.toggle("is-selected",b.dataset.palette===project.palette);});toast("PROJECT OPENED");}
@@ -156,6 +174,9 @@
     $(".scene-family").forEach(function(b){b.addEventListener("click",function(){selectedSceneFamily=b.dataset.scene;$(".scene-family").forEach(function(x){x.classList.toggle("is-selected",x===b);});});});
     $("#generate-scene").addEventListener("click",function(){generateCompleteScene(false);});
     $("#sample-scene").addEventListener("click",function(){selectedSceneFamily="station-crossing";$(".scene-family").forEach(function(x){x.classList.toggle("is-selected",x.dataset.scene===selectedSceneFamily);});generateCompleteScene(true);});
+    $("#save-scene-recipe").addEventListener("click",saveSceneRecipe);
+    $("#open-scene-recipe").addEventListener("click",function(){$("#scene-recipe-file").click();});
+    $("#scene-recipe-file").addEventListener("change",function(){if(this.files[0])openSceneRecipe(this.files[0]);this.value="";});
     $("[data-primitive]").forEach(function(b){b.addEventListener("click",function(){addPrimitive(b.dataset.primitive);});});$("#reroll-seed").addEventListener("click",function(){$("#seed-input").value=Math.floor(Math.random()*999999999);});
     $("#density-input").addEventListener("input",function(){$("#density-value").textContent=String(this.value).padStart(2,"0");});$("#complexity-input").addEventListener("input",function(){$("#complexity-value").textContent=String(this.value).padStart(2,"0");});
     $$(".palette").forEach(function(b){b.addEventListener("click",function(){choosePalette(b.dataset.palette);});});$$(".right-tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.tab);});});

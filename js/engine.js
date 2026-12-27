@@ -188,8 +188,40 @@
     if(!builders[family])throw new Error("Unknown scene family: "+family);
     var scene=builders[family](c);scene.seed=c.seed;return scene;
   }
+  function validateSceneRecipe(recipe){
+    if(!recipe||recipe.format!=="ELI-LAB-SCENE-RECIPE"||recipe.formatVersion!==1||recipe.schemaVersion!==1)throw new Error("Unsupported scene recipe format.");
+    if(!sceneFamilies.some(function(f){return f.id===recipe.family;}))throw new Error("Unknown scene recipe family.");
+    if(!Number.isFinite(recipe.seed)||!recipe.document||!Number.isFinite(recipe.document.width)||!Number.isFinite(recipe.document.height))throw new Error("Invalid scene recipe dimensions or seed.");
+    if(!Array.isArray(recipe.slots)||!Array.isArray(recipe.assemblies))throw new Error("Scene recipe is missing slots or assemblies.");
+    var slotIds=new Set();
+    recipe.slots.forEach(function(slot){if(!slot.id||slotIds.has(slot.id))throw new Error("Duplicate or missing scene slot ID.");slotIds.add(slot.id);slot.locked=!!slot.locked;});
+    var assemblySlots=new Set();
+    recipe.assemblies.forEach(function(assembly){
+      if(!assembly.slotId||!slotIds.has(assembly.slotId)||assemblySlots.has(assembly.slotId))throw new Error("Invalid or duplicate scene assembly slot.");
+      assemblySlots.add(assembly.slotId);
+      if(!assembly.tree||assembly.tree.tag!=="g"||!Array.isArray(assembly.tree.children))throw new Error("Invalid scene assembly tree.");
+      if(!assembly.bounds||![assembly.bounds.x,assembly.bounds.y,assembly.bounds.width,assembly.bounds.height].every(Number.isFinite))throw new Error("Invalid scene assembly bounds.");
+    });
+    return true;
+  }
   function createSceneRecipe(scene){
-    return {id:id("recipe"),version:1,family:scene.family,seed:scene.seed,name:scene.name,slots:clone(scene.slots),generatorVersion:1,source:"svg-composer-scene-builder"};
+    var recipe={format:"ELI-LAB-SCENE-RECIPE",formatVersion:1,schemaVersion:1,id:id("recipe"),version:1,
+      family:scene.family,seed:scene.seed||1,name:scene.name,document:{width:scene.width,height:scene.height},
+      generatorId:"scene-builder/"+scene.family,generatorVersion:1,palette:scene.palette||"mono",
+      parameters:clone(scene.parameters||{}),slots:clone(scene.slots),assemblies:scene.layers.map(function(layer){
+        return {slotId:layer.source.slotId,layerId:layer.id,name:layer.name,tree:clone(layer.tree),bounds:clone(layer.bounds),transform:clone(layer.transform),visible:layer.visible!==false};
+      }),source:"svg-composer-scene-builder"};
+    validateSceneRecipe(recipe);return recipe;
+  }
+  function restoreSceneFromRecipe(recipe){
+    validateSceneRecipe(recipe);
+    var layers=recipe.assemblies.map(function(assembly){
+      return {id:assembly.layerId||id("layer"),name:assembly.name,kind:"vector",visible:assembly.visible!==false,locked:false,opacity:1,
+        transform:clone(assembly.transform||{x:0,y:0,rotation:0,scaleX:1,scaleY:1}),bounds:clone(assembly.bounds),tree:clone(assembly.tree),
+        source:{type:"scene-assembly",slotId:assembly.slotId,editable:true,recipeId:recipe.id}};
+    });
+    return {name:recipe.name,family:recipe.family,width:recipe.document.width,height:recipe.document.height,seed:recipe.seed,palette:recipe.palette||"mono",
+      parameters:clone(recipe.parameters||{}),layers:layers,slots:clone(recipe.slots),recipe:clone(recipe)};
   }
   function applySceneLocks(scene,recipe,previousLayers){
     if(!recipe||!Array.isArray(recipe.slots)||!previousLayers)return scene;
@@ -340,7 +372,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,generateScene:generateScene,createSceneRecipe:createSceneRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,render:render
   };
 })(globalThis);

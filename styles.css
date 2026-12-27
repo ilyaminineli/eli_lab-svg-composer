@@ -30,3 +30,5 @@
 .scene-slot{display:grid;grid-template-columns:1fr 27px 35px;align-items:center;gap:5px;padding:7px;border:1px solid var(--line);background:#1b1e1b}
 .scene-slot>span{display:flex;flex-direction:column;gap:3px;min-width:0}.scene-slot b{font:8px var(--mono);color:#c6cbbf}.scene-slot small{font-size:8px;color:var(--muted)}
 .scene-slot button{height:21px;border:1px solid var(--line2);background:transparent;color:#aab09f;font:7px var(--mono)}.scene-slot button.is-locked{color:var(--accent);border-color:#5b6945;background:#252b20}.scene-slot button.reroll{font-size:13px}
+
+.scene-action-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}

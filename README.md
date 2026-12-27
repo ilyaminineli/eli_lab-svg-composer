@@ -52,3 +52,6 @@ Detailed integration target and acceptance contracts: [HENKEI HYBRID MATERIAL GR
 ## Scene builder
 
 The Scene Builder generates complete editable environments, not only abstract patterns. Initial scene families are Station / Crossing, Street Corner, Interior / Room, Landscape and Editorial Environment. Each scene is assembled from semantic, independent vector groups (for example paper, architecture, tracks, train, signals, figure and annotation). A scene recipe records family, seed, generator version and variation slots. The station acceptance scene is inspired by HENKEI's Paths Crossing / Station fixture but is authored as a standalone SVG Composer composition; it does not import HENKEI project files or its renderer.
+
+
+Scene recipes use the versioned `.eliscene` JSON interchange format. A recipe preserves family, seed, document dimensions, palette, parameter snapshot, semantic slots and each assembly's editable source tree, bounds and transform. It can be exported separately from the working project and reopened as a reusable scene template. Recipe import validates family, slot identity, assembly uniqueness and editable group structure before replacing the current scene.

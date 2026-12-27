@@ -93,3 +93,22 @@ test("scene recipes preserve locked slots and stable layer identity on reroll", 
   assert.equal(after.id, before.id);
   assert.equal(JSON.stringify(after.tree), JSON.stringify(before.tree));
 });
+test("scene recipe export and restore preserve authored assemblies and slot locks", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1920, height: 1080, seed: 240713 });
+  scene.slots.find((slot) => slot.id === "train").locked = true;
+  const recipe = engine.createSceneRecipe(scene);
+  assert.equal(engine.validateSceneRecipe(recipe), true);
+  const restored = engine.restoreSceneFromRecipe(recipe);
+  assert.equal(restored.layers.length, scene.layers.length);
+  assert.equal(restored.layers[3].source.slotId, "train");
+  assert.equal(JSON.stringify(restored.layers[3].tree), JSON.stringify(scene.layers[3].tree));
+  assert.equal(restored.slots.find((slot) => slot.id === "train").locked, true);
+});
+test("scene recipe validation rejects broken scene assembly data", () => {
+  const engine = loadEngine();
+  const recipe = engine.createSceneRecipe(engine.generateScene("landscape", { width: 1200, height: 900, seed: 5 }));
+  const broken = JSON.parse(JSON.stringify(recipe));
+  broken.assemblies[0].tree = null;
+  assert.throws(() => engine.validateSceneRecipe(broken), /Invalid scene assembly tree/);
+});
