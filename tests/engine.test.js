@@ -279,7 +279,7 @@ test("canvas selection exposes document-space path anchors and Bézier controls"
   assert.match(engine,/OM\.pathHandles\(selected\.attrs\.d\)/);
   assert.match(app,/data-path-segment/);
   assert.match(app,/OM\.setPathHandle/);
-  assert.match(app,/pathDrag\.inverse/);
+  assert.match(app,/inverse:OM\.inverse/);
   assert.match(app,/commit\("PATH GEOMETRY EDITED"\)/);
 });
 test("SVG objects can be dragged, duplicated, grouped, deleted and randomised",()=>{
