@@ -196,7 +196,7 @@
     }
     if(selectedNode.tag==="path"){
       var pathPanel=section("PATH POINTS");pathPanel.appendChild(text("h3","","PATH GEOMETRY"));
-      var tokens=(selectedNode.attrs.d||"").match(/[a-zA-Z]|[-+]?(?:\\d*\\.\\d+|\\d+\\.?\\d*)(?:e[-+]?\\d+)?/ig)||[];
+      var tokens=(selectedNode.attrs.d||"").match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/ig)||[];
       var arity={M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0},command="",cursor=0,pairIndex=0,editable=[];
       while(cursor<tokens.length){
         if(/^[a-z]$/i.test(tokens[cursor])){command=tokens[cursor].toUpperCase();cursor++;if(command==="Z")continue;}
