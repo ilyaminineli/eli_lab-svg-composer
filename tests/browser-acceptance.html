@@ -13,7 +13,8 @@
   app.openProject(project);svg=doc.querySelector("#artboard");svg.setPointerCapture=function(){};
   var path=svg.querySelector('[data-node-id="browser-acceptance-path"]');
   if(!path)throw Error("acceptance path did not render");
-  var original=path.getAttribute("d"),nodeId=path.getAttribute("data-node-id"),layerId=path.closest("[data-layer-id]").getAttribute("data-layer-id");
+  var nodeId=path.getAttribute("data-node-id"),layerId=path.closest("[data-layer-id]").getAttribute("data-layer-id");
+  var find=function(n,id){if(n.nodeId===id)return n;for(var j=0;j<(n.children||[]).length;j++){var f=find(n.children[j],id);if(f)return f;}return null;};
   var originalTransform=path.getAttribute("transform")||"";
   var r=path.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   path.dispatchEvent(new win.PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,button:0,buttons:1,clientX:x,clientY:y}));
