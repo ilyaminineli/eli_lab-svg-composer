@@ -209,8 +209,8 @@
     var bounds = layer.bounds || { x: 0, y: 0, width: 0, height: 0 };
     var transform = layer.transform || {};
     var sx = Math.abs(Number(transform.scaleX) || 1), sy = Math.abs(Number(transform.scaleY) || 1);
-    var left = Number(bounds.x || 0) + (Number(transform.x) || 0);
-    var top = Number(bounds.y || 0) + (Number(transform.y) || 0);
+    var left = Number(bounds.x || 0) * sx + (Number(transform.x) || 0);
+    var top = Number(bounds.y || 0) * sy + (Number(transform.y) || 0);
     var width = Math.max(0, Number(bounds.width) || 0) * sx;
     var height = Math.max(0, Number(bounds.height) || 0) * sy;
     return { left: left, top: top, right: left + width, bottom: top + height, width: width, height: height };
@@ -283,7 +283,7 @@
         dx = framed.dx; dy = framed.dy; unsatisfied = framed.unsatisfied;
       }
       var locked = scene.slots && scene.slots.some(function (slot) { return slot.id === rule.source && slot.locked; });
-      var status = unsatisfied ? "unsatisfied" : "satisfied";
+      var status = unsatisfied ? (locked ? "locked" : "unsatisfied") : "satisfied";
       if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
         if (locked) status = "locked";
         else {

@@ -165,3 +165,22 @@ test("UI binds multi-element handlers through querySelectorAll", () => {
   assert.match(app, /\$\$\("\.scene-family"\)\.forEach/);
   assert.match(app, /\$\$\("\[data-primitive\]"\)\.forEach/);
 });
+
+test("scene constraint bounds account for layer scale", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1000, height: 800, seed: 14 });
+  const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
+  figure.bounds.x = 100;
+  figure.bounds.width = 20;
+  figure.transform.scaleX = 2;
+  figure.transform.x = 10000;
+  engine.applySceneGrammar(scene);
+  assert.equal(figure.transform.x, 755);
+});
+test("scene grammar evaluation is idempotent after solving", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("interior-room", { width: 1200, height: 900, seed: 18 });
+  const transforms = JSON.stringify(scene.layers.map((layer) => layer.transform));
+  engine.applySceneGrammar(scene);
+  assert.equal(JSON.stringify(scene.layers.map((layer) => layer.transform)), transforms);
+});
