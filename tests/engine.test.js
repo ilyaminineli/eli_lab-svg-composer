@@ -319,12 +319,12 @@ test("inspector provides recursive collapsible hierarchy, sibling selection and 
 test("SVG and PNG export serialize a clean artboard snapshot without editor overlays",()=>{
   const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-  assert.match(app,/function prepareExportSvg\(\)/);
+  assert.match(app,/function prepareExportSvg/);
+  assert.match(app,/function serializeExportSvg/);
   assert.match(app,/data-transform-overlay/);
   assert.match(app,/data-multi-transform-overlay/);
   assert.match(app,/data-node-overlay/);
-  assert.match(app,/function serializeExportSvg\\(\\)/);
-  assert.match(app,/function exportSvg\\(\\)\\{download\\(new Blob\\(\\[serializeExportSvg\\(\\)\\]/);
-  assert.match(app,/function exportPng\\(\\)\\{var url=URL\\.createObjectURL\\(new Blob\\(\\[serializeExportSvg\\(\\)\\]/);
+  assert.ok(app.includes("function exportSvg(){download(new Blob([serializeExportSvg()]"));
+  assert.ok(app.includes("function exportPng(){var url=URL.createObjectURL(new Blob([serializeExportSvg()]"));
   assert.match(html,/id="export-png"/);
 });
