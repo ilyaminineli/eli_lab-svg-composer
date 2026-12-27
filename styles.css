@@ -17,3 +17,16 @@
 .stage-scope-row label{color:var(--muted);font:7px var(--mono)}
 .stage-scope{min-width:0;height:23px;padding:0 4px;border:1px solid #3c4238;background:#131613;color:#aeb5a5;font:7px var(--mono)}
 .inspector-group textarea{width:100%;min-height:48px;padding:6px;border:1px solid var(--line);background:#111411;color:var(--text);font:9px var(--mono);resize:vertical}
+
+.scene-family-list{display:flex;flex-direction:column;gap:3px}
+.scene-family{width:100%;min-height:39px;display:flex;align-items:center;gap:8px;padding:5px 7px;border:1px solid transparent;background:#1b1e1b;text-align:left}
+.scene-family:hover{border-color:var(--line2)}.scene-family.is-selected{border-color:#566342;background:#23281e}
+.scene-family>b{width:22px;color:var(--accent);font-size:16px;font-weight:400;text-align:center}
+.scene-family span{display:flex;flex:1;flex-direction:column;gap:3px}.scene-family strong{color:#d9dcd4;font:8px var(--mono)}.scene-family small{color:var(--muted);font-size:8px}
+.scene-actions{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.secondary-wide{height:28px;border:1px solid var(--line2);background:transparent;color:var(--soft);font:8px var(--mono)}.secondary-wide:hover{border-color:var(--accent);color:var(--accent)}
+.scene-slot-title{display:flex;justify-content:space-between;margin:14px 0 7px;color:#c5c9bf;font:8px var(--mono)}.scene-slot-title span{color:var(--accent)}
+.scene-slot-list{display:flex;flex-direction:column;gap:4px}
+.scene-slot{display:grid;grid-template-columns:1fr 27px 35px;align-items:center;gap:5px;padding:7px;border:1px solid var(--line);background:#1b1e1b}
+.scene-slot>span{display:flex;flex-direction:column;gap:3px;min-width:0}.scene-slot b{font:8px var(--mono);color:#c6cbbf}.scene-slot small{font-size:8px;color:var(--muted)}
+.scene-slot button{height:21px;border:1px solid var(--line2);background:transparent;color:#aab09f;font:7px var(--mono)}.scene-slot button.is-locked{color:var(--accent);border-color:#5b6945;background:#252b20}.scene-slot button.reroll{font-size:13px}

@@ -64,3 +64,32 @@ test("preset scope is persisted and evaluated for the selected layer", () => {
   assert.equal(evaluated[0].scope.type, "layer");
   assert.equal(evaluated[0].scope.layerId, "layer-a");
 });
+
+test("scene builder emits seven semantic station assemblies with editable trees", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1920, height: 1080, seed: 240713, palette: "mono" });
+  assert.equal(scene.layers.length, 7);
+  assert.deepEqual(Array.from(scene.layers, (layer) => layer.source.slotId), ["paper", "architecture", "railway", "train", "signals", "figure", "annotation"]);
+  assert.ok(scene.layers.every((layer) => layer.tree.tag === "g" && layer.tree.children.length > 0));
+});
+test("all complete scene families are deterministic and composed of semantic groups", () => {
+  const engine = loadEngine();
+  for (const family of engine.sceneFamilies) {
+    const a = engine.generateScene(family.id, { width: 1200, height: 900, seed: 77, density: 5, complexity: 6 });
+    const b = engine.generateScene(family.id, { width: 1200, height: 900, seed: 77, density: 5, complexity: 6 });
+    assert.equal(JSON.stringify(a.layers.map((layer) => layer.tree)), JSON.stringify(b.layers.map((layer) => layer.tree)), family.id);
+    assert.ok(a.layers.length >= 3);
+  }
+});
+test("scene recipes preserve locked slots and stable layer identity on reroll", () => {
+  const engine = loadEngine();
+  const oldScene = engine.generateScene("station-crossing", { width: 1200, height: 900, seed: 1 });
+  const recipe = engine.createSceneRecipe(oldScene);
+  recipe.slots.find((slot) => slot.id === "train").locked = true;
+  const changed = engine.generateScene("station-crossing", { width: 1200, height: 900, seed: 2 });
+  engine.applySceneLocks(changed, recipe, oldScene.layers);
+  const before = oldScene.layers.find((layer) => layer.source.slotId === "train");
+  const after = changed.layers.find((layer) => layer.source.slotId === "train");
+  assert.equal(after.id, before.id);
+  assert.equal(JSON.stringify(after.tree), JSON.stringify(before.tree));
+});
