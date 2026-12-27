@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101110">
+<title>SVG COMPOSER — ELI LAB / UNFIXED</title><link rel="stylesheet" href="styles.css">
+<script defer src="js/engine.js"></script><script defer src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="./"><span class="brand-mark">e.</span><span>ELI LAB <i>/</i> SVG COMPOSER</span></a>
+<div class="project-status"><b></b><span id="project-title">UNTITLED COMPOSITION</span><i>/</i><span id="save-status">LOCAL</span></div>
+<div class="top-actions">
+<button id="undo-button" class="quiet-button" disabled>UNDO</button><button id="redo-button" class="quiet-button" disabled>REDO</button>
+<button id="new-project" class="quiet-button">NEW</button><button id="open-project" class="quiet-button">OPEN</button><button id="import-svg" class="quiet-button">IMPORT SVG</button>
+<button id="save-project" class="quiet-button">SAVE</button><button id="export-svg" class="primary-button">EXPORT SVG ↗</button>
+<input id="project-file" type="file" accept=".elisc,.json,application/json" hidden><input id="svg-file" type="file" accept=".svg,image/svg+xml" hidden>
+</div>
+</header>
+<main class="workspace">
+<aside class="rail">
+<button class="rail-item is-active" data-view="generate"><b>◈</b><small>GEN</small></button>
+<button class="rail-item" data-view="pipeline"><b>⌘</b><small>STACK</small></button>
+<button class="rail-item" data-view="inspector"><b>▤</b><small>OBJECT</small></button>
+<div class="rail-bottom">0.1.0<br>UNFIXED</div>
+</aside>
+<aside class="left-panel">
+<div class="panel-heading"><span id="left-heading">01 / GENERATORS</span><button id="collapse-left" class="icon-button">−</button></div>
+<div id="left-content">
+<section class="section">
+<div class="section-label">GENERATOR LIBRARY <span>01—05</span></div>
+<p class="description">Seeded construction systems. Each result remains editable vector geometry.</p>
+<div id="generator-list" class="generator-list">
+<button class="generator is-selected" data-generator="geometry-field"><b>◈</b><span><strong>GEOMETRY FIELD</strong><small>Distributed primitives</small></span><em>01</em></button>
+<button class="generator" data-generator="orbital-system"><b>◎</b><span><strong>ORBITAL SYSTEM</strong><small>Rings / radial construction</small></span><em>02</em></button>
+<button class="generator" data-generator="modular-grid"><b>▦</b><span><strong>MODULAR GRID</strong><small>Cells / rhythm / intervals</small></span><em>03</em></button>
+<button class="generator" data-generator="organic-contours"><b>⌁</b><span><strong>ORGANIC CONTOURS</strong><small>Seeded paths / fields</small></span><em>04</em></button>
+<button class="generator" data-generator="type-specimen"><b>T</b><span><strong>TYPE SPECIMEN</strong><small>Typography / annotation</small></span><em>05</em></button>
+</div>
+<button id="generate-button" class="wide-primary">＋ &nbsp; GENERATE LAYER</button>
+</section>
+<section class="section">
+<div class="section-label">VARIATION <span>SEED CONTROL</span></div>
+<label class="field-label" for="seed-input">GENERATION SEED</label>
+<div class="seed-row"><input id="seed-input" type="number" value="284731"><button id="reroll-seed" class="small-button">↻</button></div>
+<label class="field-label gap-top" for="density-input">DENSITY</label><div class="range-row"><input id="density-input" type="range" min="1" max="10" value="5"><output id="density-value">05</output></div>
+<label class="field-label gap-top" for="complexity-input">COMPLEXITY</label><div class="range-row"><input id="complexity-input" type="range" min="1" max="10" value="6"><output id="complexity-value">06</output></div>
+</section>
+<section class="section">
+<div class="section-label">PALETTE SYSTEM <span>01—04</span></div>
+<div class="palette-list">
+<button class="palette is-selected" data-palette="mono"><span class="swatches mono"><i></i><i></i><i></i></span>MONO / INK</button>
+<button class="palette" data-palette="signal"><span class="swatches signal"><i></i><i></i><i></i></span>SIGNAL / RED</button>
+<button class="palette" data-palette="mineral"><span class="swatches mineral"><i></i><i></i><i></i></span>MINERAL / MOSS</button>
+<button class="palette" data-palette="paper"><span class="swatches paper"><i></i><i></i><i></i></span>PAPER / WARM</button>
+</div>
+</section>
+<section class="section">
+<div class="section-label">ARTBOARD <span>DOCUMENT</span></div>
+<div class="document-grid"><label>WIDTH<input id="document-width" type="number" min="16" max="16384" value="1200"></label><label>HEIGHT<input id="document-height" type="number" min="16" max="16384" value="1200"></label></div>
+<select id="document-ratio" class="select-input"><option value="custom">CUSTOM</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option><option value="3:4">3:4</option><option value="9:16">9:16</option><option value="21:9">21:9</option></select>
+</section>
+</div>
+</aside>
+<section class="stage">
+<div class="stage-toolbar"><div class="breadcrumb"><span>PROJECT</span><i>/</i><span>SCENE 001</span><i>/</i><b>VECTOR ARTBOARD</b></div><div class="stage-tools"><button id="fit-button" class="tool-button">⌗</button><span id="zoom-readout">100%</span><button id="zoom-out" class="tool-button">−</button><button id="zoom-in" class="tool-button">＋</button></div></div>
+<div id="canvas-area" class="canvas-area"><div class="canvas-grid"></div><div id="artboard-shell" class="artboard-shell"><svg id="artboard" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-label="Live SVG composition"></svg></div><div id="canvas-position" class="canvas-position">1200 × 1200</div><div class="canvas-hint">NATIVE SVG PREVIEW <i>·</i> DOUBLE-CLICK TO EXPORT PNG</div></div>
+<div class="stage-footer"><span id="node-count">0 SVG NODES</span><span id="layer-count">0 LAYERS</span><span id="pipeline-count">0 ACTIVE OPERATIONS</span><span>VECTOR / LIVE</span></div>
+</section>
+<aside class="right-panel">
+<div class="right-tabs"><button class="right-tab is-active" data-tab="pipeline">PRESET PIPELINE <sup id="pipeline-count-badge">00</sup></button><button class="right-tab" data-tab="inspector">INSPECTOR</button></div>
+<div id="pipeline-pane" class="right-pane">
+<div class="pane-title"><div><small>ORDERED OPERATIONS</small><h2>Processing stack</h2></div><button id="add-stage" class="plus-button">＋</button></div>
+<p class="description">Top-to-bottom evaluation. Every stage processes the output of the previous stage without replacing source geometry.</p>
+<div id="pipeline-list" class="pipeline-list"></div>
+<div class="add-stage-row"><select id="preset-select" class="select-input"><option value="">SELECT PRESET STAGE</option></select><button id="insert-stage" class="small-button">ADD</button></div>
+<div class="pipeline-note"><b>i</b><p>Stages are versioned operations. Bypass, reorder and adjust intensity while preserving an editable source.</p></div>
+</div>
+<div id="inspector-pane" class="right-pane is-hidden">
+<div class="pane-title"><div><small>OBJECT / INSTANCE</small><h2>Inspector</h2></div></div>
+<div id="layer-list" class="layer-list"></div><div id="inspector-content" class="inspector-content"><p class="empty-state">Select a layer to inspect its transform and appearance.</p></div>
+</div>
+</aside>
+</main>
+<footer class="bottom-bar"><span>ELI LAB / UNFIXED — PROCEDURAL VECTOR STUDY</span><span>LOCAL-FIRST <i>·</i> NO FRAMEWORK <i>·</i> NO BUILD STEP</span><span>SVG / HTML / CSS / JS</span></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
