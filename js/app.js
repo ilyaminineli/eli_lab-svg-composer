@@ -338,7 +338,8 @@
     $$(".palette").forEach(function(b){b.addEventListener("click",function(){choosePalette(b.dataset.palette);});});$$(".right-tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.tab);});});
     $$("[data-view]").forEach(function(b){b.addEventListener("click",function(){$$(".rail-item").forEach(function(x){x.classList.toggle("is-active",x===b);});setTab(b.dataset.view==="pipeline"?"pipeline":"inspector");});});
     $("#add-stage").addEventListener("click",addStage);$("#insert-stage").addEventListener("click",addStage);$("#preset-select").addEventListener("change",function(){if(this.value)addStage();});
-    $("#undo-button").addEventListener("click",function(){restore(historyIndex-1);});$("#redo-button").addEventListener("click",function(){restore(historyIndex+1);});
+    function undo(){restore(historyIndex-1);}function redo(){restore(historyIndex+1);}
+    $("#undo-button").addEventListener("click",undo);$("#redo-button").addEventListener("click",redo);
     $("#new-project").addEventListener("click",function(){if(!confirm("Create a new composition? Unsaved changes will be lost."))return;project=E.createProject();selectedLayer=null;history=[];historyIndex=-1;snapshot();renderAll();toast("NEW COMPOSITION");});
     $("#save-project").addEventListener("click",saveProject);$("#export-svg").addEventListener("click",exportSvg);$("#open-project").addEventListener("click",function(){$("#project-file").click();});$("#import-svg").addEventListener("click",function(){$("#svg-file").click();});
     $("#project-file").addEventListener("change",function(){var f=this.files[0];if(f){var r=new FileReader();r.onload=function(){try{openProject(JSON.parse(r.result));}catch(e){toast("OPEN FAILED: "+e.message);}};r.readAsText(f);}this.value="";});
@@ -452,7 +453,7 @@
     try{var saved=localStorage.getItem("eli-lab-svg-composer:last-project");if(saved){var parsed=JSON.parse(saved);E.validateProject(parsed);project=parsed;$("#save-status").textContent="RESTORED";}}catch(e){console.warn("Local restore skipped.",e);}
     if(!project.layers.length){var sample=E.generate("orbital-system",{width:1200,height:1200,seed:project.seed,density:6,complexity:7,palette:project.palette});project.layers.push(sample);project.pipeline.push(E.createStage("halation"),E.createStage("print-grain"));}
     if(project.sceneRecipe){activeSceneRecipe=E.clone(project.sceneRecipe);renderSceneSlots();}
-    snapshot();renderAll();root.SVGComposerApp={getProject:function(){return E.clone(project);},openProject:openProject,render:renderAll,exportSvg:exportSvg};
+    snapshot();renderAll();root.SVGComposerApp={getProject:function(){return E.clone(project);},openProject:openProject,render:renderAll,undo:undo,redo:redo,exportSvg:exportSvg};
   }
   init();
 })(globalThis);
