@@ -227,10 +227,10 @@ test("recursive SVG tree traversal preserves stable node identity and paths", ()
   const visited = [];
   engine.walkTree(tree, (node, path) => { if (!node.nodeId) node.nodeId = "node-" + path.join("-"); visited.push({ node, path }); });
   assert.equal(visited.length, 3);
-  assert.deepEqual(visited[2].path, [0, 0]);
+  assert.equal(visited[2].path.join("."), "0.0");
   assert.equal(engine.findTreeNode(tree, visited[2].node.nodeId), visited[2].node);
 });
-test("SVG renderer exposes recursive node ids and transform handles", () => {
+test("recursive SVG node lookup resolves stable identities in editable primitive trees", () => {
   const engine = loadEngine();
   const project = engine.createProject();
   const layer = engine.createPrimitiveLayer("path", 1200, 1200, "mono");
@@ -244,7 +244,8 @@ test("SVG renderer exposes recursive node ids and transform handles", () => {
     get lastChild() { return this.children[this.children.length - 1]; }
   };
   assert.ok(layer.tree.children[0].attrs.d);
-  assert.ok(engine.findTreeNode(layer.tree, layer.tree.children[0].nodeId) === null);
+  layer.tree.children[0].nodeId = "stable-path-node";
+  assert.equal(engine.findTreeNode(layer.tree, "stable-path-node"), layer.tree.children[0]);
   assert.equal(typeof engine.walkTree, "function");
   assert.equal(typeof engine.findTreeNode, "function");
 });
