@@ -80,3 +80,12 @@ Scene recipes also retain additional non-slot vector layers (including native SV
 ## Native vector manipulation (C0.7)
 
 The artboard supports direct pointer manipulation of selected layers: drag to move, corner/edge handles to scale, and the upper circular handle to rotate. The inspector exposes the recursive SVG node tree, generic node attributes and text content. Path nodes include coordinate-pair editing for common M/L/T/H/V/C/S/Q commands; arc parameter editing remains available through the path data field. A reusable definitions manager creates and edits gradients, patterns, clip paths, masks and markers, including their attributes and immediate child attributes. Definitions remain stored in the project-level `definitions` array and are emitted into SVG `defs` on render/export.
+
+
+## SVG geometry and object model (C0.8 foundation)
+
+C0.8 introduces a reusable geometry/object-model layer alongside the existing project engine. It provides affine matrix composition and inversion, nested SVG transform resolution, document-space node bounds, path segment parsing for M/L/H/V/C/S/Q/T/A/Z (including relative commands), editable anchor and Bézier control handles, and native group/use/clipPath/mask/symbol object constructors.
+
+Definition references are indexed across editable layer trees and definitions. Renaming a definition updates local `url(#id)` and `href="#id"` references. Deletion is blocked while references remain unless the caller explicitly requests reference removal. This avoids silently producing broken SVG documents.
+
+This is the model foundation, not a claim that every C0.8 interaction is complete: on-canvas path-handle dragging, full recursive hierarchy controls, browser-level pointer acceptance and exact curve extrema bounds remain subsequent integration work within C0.8.

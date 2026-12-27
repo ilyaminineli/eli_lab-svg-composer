@@ -5,7 +5,7 @@
   "description": "Browser-native procedural SVG composition workflow for HENKEI integration.",
   "scripts": {
     "test": "node --test",
-    "check": "node --check js/engine.js && node --check js/app.js"
+    "check": "node --check js/engine.js && node --check js/object-model.js && node --check js/app.js"
   },
   "engines": { "node": ">=20" }
 }
