@@ -113,3 +113,12 @@ Current geometry caveats: path selection bounds use the Bézier control hull rat
 The inspector now exposes the SVG tree as a collapsible hierarchy. Nested groups can be expanded or collapsed independently; Shift-selection supports selecting multiple nodes; sibling nodes can be reordered in SVG paint order; and multiple siblings can be grouped without flattening their vector contents. Plain groups can be unwrapped while preserving child order. Groups carrying their own transform or style are deliberately protected from ungrouping, because removing those inherited attributes would change the artwork.
 
 Multi-object selection currently supports structural grouping and deletion, not a shared transform gizmo or simultaneous attribute editing. Grouping requires the selected objects to share one parent. Reordering is limited to siblings. These constraints are explicit to avoid silently changing nested SVG semantics.
+
+
+## Geometry accuracy and browser acceptance (C0.10)
+
+Path object bounds now solve quadratic and cubic Bézier extrema analytically and include SVG elliptical-arc extrema using endpoint-to-center conversion. Stroke bounds include conservative expansion for stroke width, square caps and miter joins. Text bounds use a documented conservative character-width estimate in the pure object model; exact glyph metrics remain browser/font dependent and are not represented as exact geometry.
+
+The browser acceptance test launches Chromium against the actual local application. It selects a generated path, drags an on-canvas anchor, and verifies that the edit enters history and that undo/redo restore the expected path data. Run it with `npm run test:browser` when Chromium is installed. The application itself remains directly openable from `index.html` without a server or Node.js.
+
+The shared transform gizmo for multiple selected objects is not part of C0.10; multi-selection remains structural (group/delete) until a transform operation can preserve each object's local transform and history semantics without temporary destructive grouping.

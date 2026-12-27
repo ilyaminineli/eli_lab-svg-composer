@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8"><title>SVG Composer browser acceptance</title>
+<body data-acceptance="RUNNING">
+<iframe id="app" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script>
+(function(){
+ var body=document.body,frame=document.getElementById("app"),timer=setTimeout(function(){body.dataset.acceptance="FAIL";body.textContent="FAIL: application load timeout";},12000);
+ frame.addEventListener("load",function(){try{
+  var win=frame.contentWindow,doc=frame.contentDocument,app=win.SVGComposerApp,svg=doc.querySelector("#artboard");
+  if(!app||!svg)throw Error("editor did not initialize");svg.setPointerCapture=function(){};
+  var elements=svg.querySelectorAll("[data-node-id]"),path=null;
+  for(var i=0;i<elements.length;i++)if(elements[i].tagName.toLowerCase()==="path"&&elements[i].getAttribute("d")){path=elements[i];break;}
+  if(!path)throw Error("sample project contains no editable path");
+  var original=path.getAttribute("d"),nodeId=path.getAttribute("data-node-id"),layerId=path.closest("[data-layer-id]").getAttribute("data-layer-id");
+  path.dispatchEvent(new win.MouseEvent("click",{bubbles:true,clientX:400,clientY:400}));
+  var handle=svg.querySelector("[data-path-handle][data-path-kind='anchor']");if(!handle)throw Error("path anchor handles were not rendered");
+  var r=handle.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  handle.dispatchEvent(new win.PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,button:0,buttons:1,clientX:x,clientY:y}));
+  svg.dispatchEvent(new win.PointerEvent("pointermove",{bubbles:true,cancelable:true,pointerId:1,buttons:1,clientX:x+24,clientY:y+16}));
+  svg.dispatchEvent(new win.PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:1,button:0,buttons:0,clientX:x+24,clientY:y+16}));
+  var find=function(n,id){if(n.nodeId===id)return n;for(var j=0;j<(n.children||[]).length;j++){var f=find(n.children[j],id);if(f)return f;}return null;};
+  var edited=app.getProject(),layer=edited.layers.find(function(l){return l.id===layerId;}),node=layer&&find(layer.tree,nodeId);
+  if(!node||node.attrs.d===original)throw Error("pointer drag did not modify path geometry");
+  var undo=doc.querySelector("#undo-button");if(!undo||undo.disabled)throw Error("pointer edit did not enter undo history");undo.click();
+  var undone=app.getProject(),ul=undone.layers.find(function(l){return l.id===layerId;}),un=find(ul.tree,nodeId);
+  if(!un||un.attrs.d!==original)throw Error("undo did not restore original path data");
+  doc.querySelector("#redo-button").click();
+  var redone=app.getProject(),rl=redone.layers.find(function(l){return l.id===layerId;}),rn=find(rl.tree,nodeId);
+  if(!rn||rn.attrs.d===original)throw Error("redo did not restore edited path data");
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: path anchor drag edited geometry; undo and redo restored expected states.";
+ }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
+})();
+</script></body>

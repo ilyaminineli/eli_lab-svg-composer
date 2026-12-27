@@ -1,0 +1,15 @@
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const fs = require("node:fs");
+const candidates = [process.env.CHROME_BIN, "/usr/bin/chromium", "/usr/bin/google-chrome", "chromium", "google-chrome"].filter(Boolean);
+const browser = candidates.find((candidate) => candidate.includes("/") ? fs.existsSync(candidate) : true);
+if (!browser) throw new Error("Chromium/Chrome executable not found");
+const page = pathToFileURL(path.join(__dirname, "browser-acceptance.html")).href;
+const result = spawnSync(browser, ["--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", "--disable-dev-shm-usage", "--virtual-time-budget=6000", "--dump-dom", page], { encoding: "utf8", timeout: 30000 });
+if (result.error) throw result.error;
+if (result.status !== 0) throw new Error(result.stderr || "Chromium exited unsuccessfully");
+const output = result.stdout || "";
+const match = output.match(/<body[^>]*data-acceptance="(PASS|FAIL)"[^>]*>([\s\S]*?)<\/body>/i);
+if (!match || match[1] !== "PASS") throw new Error((match && match[2].replace(/<[^>]*>/g, "")) || output.slice(-2000) || "Browser acceptance did not report a result");
+process.stdout.write(match[2].replace(/<[^>]*>/g, "") + "\n");
