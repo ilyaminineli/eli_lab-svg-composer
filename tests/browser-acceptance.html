@@ -27,7 +27,7 @@
   if(!un||(un.attrs.transform||"")!==originalTransform)throw Error("undo did not restore the original node transform");
   doc.querySelector("#redo-button").click();
   var redone=app.getProject(),rl=redone.layers.find(function(l){return l.id===layerId;}),rn=find(rl.tree,nodeId);
-  if(!rn||!rn.attrs.transform||rn.attrs.transform===originalTransform)throw Error("redo did not restore the edited node transform");
+  if(!rn||!rn.attrs.transform||rn.attrs.transform===originalTransform)throw Error("redo failed: "+JSON.stringify({originalTransform:originalTransform,edited:node&&node.attrs.transform,undo:un&&un.attrs.transform,redo:rn&&rn.attrs.transform,redoDisabled:doc.querySelector("#redo-button").disabled,historyState:doc.querySelector("#save-status").textContent}));
   clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag transformed an SVG node; undo and redo restored expected states.";
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
