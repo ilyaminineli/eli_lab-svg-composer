@@ -7,10 +7,12 @@
  var body=document.body,frame=document.getElementById("app"),timer=setTimeout(function(){body.dataset.acceptance="FAIL";body.textContent="FAIL: application load timeout";},12000);
  frame.addEventListener("load",function(){try{
   var win=frame.contentWindow,doc=frame.contentDocument,app=win.SVGComposerApp,svg=doc.querySelector("#artboard");
-  if(!app||!svg)throw Error("editor did not initialize");svg.setPointerCapture=function(){};
-  var elements=svg.querySelectorAll("[data-node-id]"),path=null;
-  for(var i=0;i<elements.length;i++)if(elements[i].tagName.toLowerCase()==="path"&&elements[i].getAttribute("d")){path=elements[i];break;}
-  if(!path)throw Error("sample project contains no editable path");
+  if(!app||!svg)throw Error("editor did not initialize");
+  var project=app.getProject();
+  project.layers.push({id:"browser-acceptance-layer",name:"Browser acceptance path",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:200,y:100,width:600,height:500},tree:{tag:"g",nodeId:"browser-acceptance-root",attrs:{},children:[{tag:"path",nodeId:"browser-acceptance-path",attrs:{d:"M 200 300 C 350 100 600 500 800 300",fill:"none",stroke:"#fff","stroke-width":8},children:[]}]},source:{type:"browser-acceptance"}});
+  app.openProject(project);svg=doc.querySelector("#artboard");svg.setPointerCapture=function(){};
+  var path=svg.querySelector('[data-node-id="browser-acceptance-path"]');
+  if(!path)throw Error("acceptance path did not render");
   var original=path.getAttribute("d"),nodeId=path.getAttribute("data-node-id"),layerId=path.closest("[data-layer-id]").getAttribute("data-layer-id");
   path.dispatchEvent(new win.MouseEvent("click",{bubbles:true,clientX:400,clientY:400}));
   var handle=svg.querySelector("[data-path-handle][data-path-kind='anchor']");if(!handle)throw Error("path anchor handles were not rendered");
