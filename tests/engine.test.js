@@ -310,7 +310,7 @@ test("inspector provides recursive collapsible hierarchy, sibling selection and 
   assert.match(app,/OBJECT HIERARCHY/);
   assert.match(app,/collapsedNodeIds/);
   assert.match(app,/event\.shiftKey/);
-  assert.match(app,/groupNodes\(layer\.tree,selectedNodeIds\)/);
+  assert.match(app,/groupNodes\(layer\.tree,selectedNodeIds\.filter\(/);
   assert.match(app,/ungroupNode\(layer\.tree,selectedNodeId\)/);
   assert.match(app,/reorderNode\(layer\.tree,item\.nodeId/);
 });

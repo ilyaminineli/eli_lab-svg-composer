@@ -193,7 +193,7 @@
         renderAll();setTab("inspector");
       });
       var up=button("↑","hierarchy-order","Move object forward in SVG paint order");
-      var down=button("↓","hierarchy-order","Move object backward in SVG paint order");
+      var down=button("↓","hierarchy-order","Move object backward in SVG paint order");var rowLocked=E.objectModel.nodeState(layer.tree,item.nodeId).locked;up.disabled=rowLocked;down.disabled=rowLocked;
       up.addEventListener("click",function(event){event.stopPropagation();if(E.objectModel.reorderNode(layer.tree,item.nodeId,1))commit("OBJECT ORDER UPDATED");});
       down.addEventListener("click",function(event){event.stopPropagation();if(E.objectModel.reorderNode(layer.tree,item.nodeId,-1))commit("OBJECT ORDER UPDATED");});
       row.append(disclosure,select,up,down);treePanel.appendChild(row);
@@ -266,7 +266,7 @@
     nodeVisibility.addEventListener("click",function(){selectedNode.visible=selectedNode.visible===false?true:false;commit(selectedNode.visible===false?"OBJECT HIDDEN":"OBJECT SHOWN");});
     nodeLock.addEventListener("click",function(){selectedNode.locked=!selectedNode.locked;commit(selectedNode.locked?"OBJECT LOCKED":"OBJECT UNLOCKED");});
     nodeState.append(nodeVisibility,nodeLock);
-    var flipX=button("FLIP HORIZONTAL","quiet-button","Reflect selected object around its own centre"),flipY=button("FLIP VERTICAL","quiet-button","Reflect selected object around its own centre");
+    var flipX=button("FLIP HORIZONTAL","quiet-button","Reflect selected object around its own centre"),flipY=button("FLIP VERTICAL","quiet-button","Reflect selected object around its own centre");flipX.disabled=selectedNodeLocked;flipY.disabled=selectedNodeLocked;
     function flipObject(axis){var bounds=nodeDocumentBounds(layer,selectedNodeId);if(!bounds)return;var sx=axis==="x"?-1:1,sy=axis==="y"?-1:1,cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2,OM=E.objectModel,parent=OM.multiply(layerMatrix(layer),OM.parentWorldMatrix(layer.tree,selectedNodeId)),delta=OM.multiply(OM.matrix(1,0,0,1,cx,cy),OM.multiply(OM.matrix(sx,0,0,sy,0,0),OM.matrix(1,0,0,1,-cx,-cy))),next=OM.multiply(OM.inverse(parent),OM.multiply(delta,OM.multiply(parent,OM.nodeMatrix(selectedNode))));selectedNode.attrs.transform=matrixText(next);commit(axis==="x"?"OBJECT FLIPPED HORIZONTALLY":"OBJECT FLIPPED VERTICALLY");}
     flipX.addEventListener("click",function(){flipObject("x");});flipY.addEventListener("click",function(){flipObject("y");});nodeState.append(flipX,flipY);actions.appendChild(nodeState);
     var randomize=button("RANDOMISE OBJECT","quiet-button","Apply a seeded variation to the selected SVG object");randomize.disabled=selectedNodeLocked;
@@ -501,7 +501,7 @@
       if(target){
         selectedLayer=target.getAttribute("data-layer-id");var activeLayer=project.layers.find(function(item){return item.id===selectedLayer;});
         var nodeTarget=event.target.closest("[data-node-id]");
-        if(nodeTarget){var clickedId=nodeTarget.getAttribute("data-node-id"),clickedNode=E.findTreeNode(activeLayer.tree,clickedId);if(clickedNode&&clickedNode.locked)return;if(event.shiftKey){if(selectedNodeIds.indexOf(clickedId)>=0)selectedNodeIds=selectedNodeIds.filter(function(id){return id!==clickedId;});else selectedNodeIds=selectedNodeIds.concat(clickedId);selectedNodeIds=normalizeSelection(activeLayer,selectedNodeIds);selectedNodeId=clickedId;}else{selectedNodeId=clickedId;selectedNodeIds=[clickedId];}}
+        if(nodeTarget){var clickedId=nodeTarget.getAttribute("data-node-id"),clickedNode=E.findTreeNode(activeLayer.tree,clickedId);if(clickedNode&&E.objectModel.nodeState(activeLayer.tree,clickedId).locked)return;if(event.shiftKey){if(selectedNodeIds.indexOf(clickedId)>=0)selectedNodeIds=selectedNodeIds.filter(function(id){return id!==clickedId;});else selectedNodeIds=selectedNodeIds.concat(clickedId);selectedNodeIds=normalizeSelection(activeLayer,selectedNodeIds);selectedNodeId=clickedId;}else{selectedNodeId=clickedId;selectedNodeIds=[clickedId];}}
         renderAll();setTab("inspector");
       }
     });
