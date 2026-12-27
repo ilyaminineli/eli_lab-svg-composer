@@ -17,6 +17,8 @@ The browser runtime exposes `globalThis.SVGComposerAdapter`:
 - `getProject()`: returns a deep clone; callers cannot mutate the live document through this method.
 - `replaceProject(document)`: validates and replaces the active standalone project.
 - `getCapabilities()`: returns supported capability identifiers.
+- `getTemplateProject()`: returns a reusable template copy with a fresh identity and reset provenance.
+- `getExportSvg()`: returns a clean, serialized SVG snapshot without editor overlays.
 - `getSelection()`: returns active layer and selected object IDs.
 - `dispatch(command, args)`: routes supported edit/history commands through the editor's existing history path.
 - `exportSvg()`: invokes the standalone SVG delivery action.

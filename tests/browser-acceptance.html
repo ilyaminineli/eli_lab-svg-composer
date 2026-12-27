@@ -28,7 +28,33 @@
   app.redo();
   var redone=app.getProject(),rl=redone.layers.find(function(l){return l.id===layerId;}),rn=find(rl.tree,nodeId);
   if(!rn||!rn.attrs.transform||rn.attrs.transform===originalTransform)throw Error("redo did not restore the edited node transform");
-  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag transformed an SVG node; undo and redo restored expected states.";
+  if(!win.SVGComposerAdapter||!win.SVGComposerAdapter.getCapabilities().includes("reusable-templates"))throw Error("adapter capability contract unavailable");
+  var exported=app.getExportSvg();
+  if(exported.includes("data-transform-overlay")||exported.includes("data-node-overlay")||exported.includes("data-node-id")||exported.includes("data-path-handle"))throw Error("export markup contains editor-only overlays or attributes");
+  if(!exported.includes("<path"))throw Error("clean SVG export omitted vector content");
+  var template=app.getTemplateProject();
+  if(!template.metadata.template||template.id===redone.id||template.layers.length!==redone.layers.length)throw Error("template creation did not preserve content with separate template identity");
+  doc.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true}));
+  var nudged=app.getProject(),nl=nudged.layers.find(function(l){return l.id===layerId;}),nn=find(nl.tree,nodeId);
+  if(!nn||nn.attrs.transform===rn.attrs.transform)throw Error("ArrowRight did not nudge selected object");
+  doc.dispatchEvent(new win.KeyboardEvent("keydown",{key:"d",ctrlKey:true,bubbles:true,cancelable:true}));
+  var duplicated=app.getProject(),dl=duplicated.layers.find(function(l){return l.id===layerId;});
+  if(!dl||dl.tree.children.length!==2)throw Error("Ctrl+D did not duplicate selected object");
+  doc.dispatchEvent(new win.KeyboardEvent("keydown",{key:"Delete",bubbles:true,cancelable:true}));
+  var deleted=app.getProject(),xl=deleted.layers.find(function(l){return l.id===layerId;});
+  if(!xl||xl.tree.children.length!==1)throw Error("Delete did not remove duplicated object");
+  var lockedProject=app.getProject(),lockedLayer=lockedProject.layers.find(function(l){return l.id===layerId;});
+  lockedLayer.tree.locked=true;app.openProject(lockedProject);svg=doc.querySelector("#artboard");svg.setPointerCapture=function(){};
+  path=svg.querySelector('[data-node-id="'+nodeId+'"]');
+  var lockedBefore=find(app.getProject().layers.find(function(l){return l.id===layerId;}).tree,nodeId).attrs.transform||"";
+  r=path.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;
+  path.dispatchEvent(new win.PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:2,button:0,buttons:1,clientX:x,clientY:y}));
+  svg.dispatchEvent(new win.PointerEvent("pointermove",{bubbles:true,cancelable:true,pointerId:2,buttons:1,clientX:x+35,clientY:y+20}));
+  svg.dispatchEvent(new win.PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:2,button:0,buttons:0,clientX:x+35,clientY:y+20}));
+  var lockedAfter=app.getProject(),lockedNode=find(lockedAfter.layers.find(function(l){return l.id===layerId;}).tree,nodeId);
+  if(!lockedNode||(lockedNode.attrs.transform||"")!==lockedBefore)throw Error("locked ancestor allowed a child transform");
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag and undo/redo; keyboard nudge/duplicate/delete; adapter/template contract; clean export; inherited object lock."
+
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
 </script></body>
