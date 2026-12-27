@@ -112,7 +112,7 @@
       anchors: {},
       constraints: [
         { id: "train-clearance", label: "Train / track clearance", type: "gap", source: "train", target: "railway", axis: "y", relation: "before", gap: 0.035, unit: "ratio" },
-        { id: "figure-crossing-field", label: "Figure / crossing field", type: "contain", source: "figure", target: "railway", padding: { x: 0.005, y: 0.01 }, unit: "ratio" },
+        { id: "figure-railway-clearance", label: "Figure / railway clearance", type: "gap", source: "figure", target: "railway", axis: "x", relation: "before", gap: 0.025, unit: "ratio" },
         { id: "annotation-safe-frame", label: "Annotation / safe frame", type: "frame", source: "annotation", padding: { x: 0.025, y: 0.025 }, unit: "ratio" }
       ]
     },

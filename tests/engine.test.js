@@ -127,7 +127,7 @@ test("constraint solver repairs containment and reports locked violations", () =
   const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
   figure.transform.x = 10000;
   engine.applySceneGrammar(scene);
-  const result = scene.grammar.results.find((item) => item.id === "figure-crossing-field");
+  const result = scene.grammar.results.find((item) => item.id === "figure-railway-clearance");
   assert.equal(result.status, "adjusted");
   assert.ok(figure.transform.x < 10000);
 
@@ -201,4 +201,12 @@ test("scene recipes preserve non-slot vector layers as editable extras", () => {
   const restored = engine.restoreSceneFromRecipe(recipe);
   assert.equal(restored.layers.length, semanticCount + 1);
   assert.equal(restored.layers[semanticCount].source.primitiveType, "circle");
+});
+test("station waiting figure stays on the near side of the railway by default", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1920, height: 1080, seed: 240713 });
+  const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
+  const result = scene.grammar.results.find((item) => item.id === "figure-railway-clearance");
+  assert.equal(figure.transform.x, 0);
+  assert.equal(result.status, "satisfied");
 });
