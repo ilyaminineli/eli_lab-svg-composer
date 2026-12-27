@@ -155,3 +155,8 @@ Native project files remain versioned JSON documents (.elisc). The editor suppor
 ## Adapter foundation (C0.16)
 
 The standalone runtime exposes a narrow `SVGComposerAdapter` facade for project read/replace, capability discovery, selection inspection, history and core object commands. The adapter is a boundary contract only: this repository does not import HENKEI modules, mutate HENKEI state, or claim renderer parity. See [docs/ADAPTER-CONTRACT.md](docs/ADAPTER-CONTRACT.md).
+
+
+## Clean interchange and raster delivery (C0.18)
+
+SVG and PNG exports are serialized from a clean snapshot of the evaluated artboard. Editor-only selection bounds, transform handles, path controls and internal data attributes are removed before output. Both formats therefore represent document content rather than the current editing overlay state. PNG export is available from the top bar and reports rasterization/blob failures instead of presenting a false success state.

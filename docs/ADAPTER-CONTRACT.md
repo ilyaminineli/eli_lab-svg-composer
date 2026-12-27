@@ -39,3 +39,8 @@ Supported dispatch commands: `undo`, `redo`, `duplicate`, `delete`, `group`, `un
 - No direct HENKEI filesystem, storage or API access.
 - No duplicate HENKEI document model.
 - No claim that SVG rendering matches HENKEI's canonical renderer.
+
+
+## Export boundary
+
+Both delivery methods serialize the evaluated artboard through a clean export snapshot. Selection overlays, path-editing controls, and editor-only data attributes are excluded. PNG rasterization is browser-backed and remains an explicit output operation; it is not persisted project state.

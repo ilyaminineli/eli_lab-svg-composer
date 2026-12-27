@@ -314,3 +314,16 @@ test("inspector provides recursive collapsible hierarchy, sibling selection and 
   assert.match(app,/ungroupNode\(layer\.tree,selectedNodeId\)/);
   assert.match(app,/reorderNode\(layer\.tree,item\.nodeId/);
 });
+
+
+test("SVG and PNG export serialize a clean artboard snapshot without editor overlays",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  assert.match(app,/function prepareExportSvg\(\)/);
+  assert.match(app,/data-transform-overlay/);
+  assert.match(app,/data-multi-transform-overlay/);
+  assert.match(app,/data-node-overlay/);
+  assert.match(app,/function exportSvg\(\)\{var svg=prepareExportSvg\(\)/);
+  assert.match(app,/function exportPng\(\)\{var svg=prepareExportSvg\(\)/);
+  assert.match(html,/id="export-png"/);
+});
