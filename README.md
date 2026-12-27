@@ -112,7 +112,7 @@ Current geometry caveats: path selection bounds use the Bézier control hull rat
 
 The inspector now exposes the SVG tree as a collapsible hierarchy. Nested groups can be expanded or collapsed independently; Shift-selection supports selecting multiple nodes; sibling nodes can be reordered in SVG paint order; and multiple siblings can be grouped without flattening their vector contents. Plain groups can be unwrapped while preserving child order. Groups carrying their own transform or style are deliberately protected from ungrouping, because removing those inherited attributes would change the artwork.
 
-Multi-object selection currently supports structural grouping and deletion, not a shared transform gizmo or simultaneous attribute editing. Grouping requires the selected objects to share one parent. Reordering is limited to siblings. These constraints are explicit to avoid silently changing nested SVG semantics.
+Multi-object selection supports structural grouping and deletion. Grouping requires the selected objects to share one parent. Reordering is limited to siblings.
 
 
 ## Geometry accuracy and browser acceptance (C0.10)
@@ -121,4 +121,9 @@ Path object bounds now solve quadratic and cubic Bézier extrema analytically an
 
 The browser acceptance test launches Chromium against the actual local application, inserts a deterministic editable path fixture, drags the SVG node on the artboard, and verifies that the transform enters history and that undo/redo restore the expected node states. Run it with `npm run test:browser` when Chromium is installed. The application itself remains directly openable from `index.html` without a server or Node.js.
 
-The shared transform gizmo for multiple selected objects is not part of C0.10; multi-selection remains structural (group/delete) until a transform operation can preserve each object's local transform and history semantics without temporary destructive grouping.
+
+
+
+## Shared multi-object transforms (C0.11)
+
+Shift-select objects in the hierarchy or on the artboard to expose a shared transform frame. Drag the frame to translate the selection, use its edge/corner handles to scale, or use the upper handle to rotate. The operation is applied as a document-space affine delta and converted back through each object's parent transform; it does not wrap, flatten or reparent selected objects. Selected descendants are excluded when an ancestor is already selected, preventing the same geometry from being transformed twice. Each gesture is committed as one project-history operation. Individual object identities and local geometry remain intact.

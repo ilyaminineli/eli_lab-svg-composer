@@ -575,7 +575,7 @@
     }
     return idValue;
   }
-  function render(project,target,selectedId,selectedNodeId) {
+  function render(project,target,selectedId,selectedNodeId,selectedNodeIds) {
     while(target.firstChild)target.removeChild(target.firstChild);
     var w=project.document.width,h=project.document.height;
     target.setAttribute("viewBox","0 0 "+w+" "+h);target.setAttribute("width",w);target.setAttribute("height",h);
@@ -601,7 +601,16 @@
         makeSvg("line",{x1:rotateX,y1:b.y,x2:rotateX,y2:rotateY,stroke:"#b5ce82","stroke-width":1,"vector-effect":"non-scaling-stroke","pointer-events":"none"},overlay);
         makeSvg("circle",{cx:rotateX,cy:rotateY,r:5,fill:"#171a16",stroke:"#b5ce82","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-handle":"rotate","data-layer-id":layer.id,cursor:"grab"},overlay);
       }
-      if(selectedId===layer.id&&selectedNodeId&&OM){
+      if(selectedId===layer.id&&selectedNodeIds&&selectedNodeIds.length>1&&OM){
+        var multiLayerMatrix=OM.parseTransform("translate("+(t.x||0)+" "+(t.y||0)+") rotate("+(t.rotation||0)+") scale("+(t.scaleX||1)+" "+(t.scaleY||1)+")"),multiPoints=[];
+        selectedNodeIds.forEach(function(nodeId){var nodeBox=OM.nodeWorldBounds(layer.tree,nodeId);if(!nodeBox)return;[{x:nodeBox.x,y:nodeBox.y},{x:nodeBox.x+nodeBox.width,y:nodeBox.y},{x:nodeBox.x+nodeBox.width,y:nodeBox.y+nodeBox.height},{x:nodeBox.x,y:nodeBox.y+nodeBox.height}].forEach(function(p){multiPoints.push(OM.point(multiLayerMatrix,p));});});
+        if(multiPoints.length){var mx=multiPoints.map(function(p){return p.x;}),my=multiPoints.map(function(p){return p.y;}),ml=Math.min.apply(null,mx),mt=Math.min.apply(null,my),mr=Math.max.apply(null,mx),mb=Math.max.apply(null,my),cx=(ml+mr)/2,cy=(mt+mb)/2,multiOverlay=makeSvg("g",{"data-multi-transform-overlay":"true","data-layer-id":layer.id,"pointer-events":"all"},null);overlays.push(multiOverlay);
+          makeSvg("rect",{x:ml,y:mt,width:mr-ml,height:mb-mt,fill:"rgba(181,206,130,.035)",stroke:"#b5ce82","stroke-width":1.5,"stroke-dasharray":"5 4","vector-effect":"non-scaling-stroke","data-multi-handle":"move",cursor:"move"},multiOverlay);
+          [["nw",ml,mt],["n",cx,mt],["ne",mr,mt],["e",mr,cy],["se",mr,mb],["s",cx,mb],["sw",ml,mb],["w",ml,cy]].forEach(function(h){makeSvg("rect",{x:h[1]-5,y:h[2]-5,width:10,height:10,fill:"#171a16",stroke:"#b5ce82","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-multi-handle":h[0],cursor:h[0]+"-resize"},multiOverlay);});
+          makeSvg("line",{x1:cx,y1:mt,x2:cx,y2:mt-28,stroke:"#b5ce82","stroke-width":1,"vector-effect":"non-scaling-stroke","pointer-events":"none"},multiOverlay);makeSvg("circle",{cx:cx,cy:mt-28,r:5,fill:"#171a16",stroke:"#b5ce82","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-multi-handle":"rotate",cursor:"grab"},multiOverlay);
+        }
+      }
+      if(selectedId===layer.id&&selectedNodeId&&(!selectedNodeIds||selectedNodeIds.length<2)&&OM){
         var selected=E.findTreeNode(layer.tree,selectedNodeId);
         if(selected){
           var layerMatrix=OM.parseTransform("translate("+(t.x||0)+" "+(t.y||0)+") rotate("+(t.rotation||0)+") scale("+(t.scaleX||1)+" "+(t.scaleY||1)+")");
