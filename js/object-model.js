@@ -32,7 +32,29 @@ function rewriteIds(node,map){Object.keys(node.attrs||{}).forEach(function(k){va
 function duplicate(tree,id){var found=findParent(tree,id);if(!found)return null;var copy=E.clone(found.node),map={};clearAndRemapIds(copy,map);rewriteIds(copy,map);found.parent.children.splice(found.index+1,0,copy);return copy;}
 function groupNode(tree,id){var found=findParent(tree,id);if(!found)return null;var wrapper={tag:"g",name:"Group",nodeId:E.id("node"),attrs:{},children:[found.node]};found.parent.children[found.index]=wrapper;return wrapper;}
 function removeNode(tree,id){var found=findParent(tree,id);if(!found)return null;return found.parent.children.splice(found.index,1)[0];}
+function findNodeParent(tree,id){if(tree&&tree.nodeId===id)return{parent:null,index:-1,node:tree};return findParent(tree,id);}
+function groupNodes(tree,ids){
+  var unique=Array.from(new Set(ids||[])),found=unique.map(function(id){return findParent(tree,id);});
+  if(unique.length<2||found.some(function(x){return !x;}))throw Error("Select at least two non-root objects");
+  var parent=found[0].parent;if(found.some(function(x){return x.parent!==parent;}))throw Error("Objects must share the same parent group");
+  found.sort(function(a,b){return a.index-b.index;});
+  var nodes=found.map(function(x){return x.node;}),first=found[0].index;
+  found.slice().reverse().forEach(function(x){parent.children.splice(x.index,1);});
+  var group={tag:"g",name:"Group",nodeId:E.id("node"),attrs:{},children:nodes};
+  parent.children.splice(first,0,group);return group;
+}
+function ungroupNode(tree,id){
+  var found=findParent(tree,id);if(!found||found.node.tag!=="g")return null;
+  if(Object.keys(found.node.attrs||{}).length)throw Error("Cannot ungroup a transformed or styled group without baking inherited attributes");
+  found.parent.children.splice.apply(found.parent.children,[found.index,1].concat(found.node.children||[]));
+  return found.node.children||[];
+}
+function reorderNode(tree,id,direction){
+  var found=findParent(tree,id);if(!found)return false;
+  var next=found.index+(direction<0?-1:1);if(next<0||next>=found.parent.children.length)return false;
+  var list=found.parent.children,node=list.splice(found.index,1)[0];list.splice(next,0,node);return true;
+}
 function insertChild(parent,child,index){if(!parent||!Array.isArray(parent.children))throw Error("Parent is not a group");if(child===parent)throw Error("Cannot parent node to itself");parent.children.splice(index===undefined?parent.children.length:index,0,child);return child;}
 function randomizeNode(tree,id,seed,amount,paletteName){var n=E.findTreeNode(tree,id);if(!n)throw Error("Object not found");var state=(Number(seed)||1)>>>0;function rnd(){state=(state*1664525+1013904223)>>>0;return state/4294967296;}var a=Math.max(0,Math.min(1,Number(amount)||.35)),b=localBounds(n),span=Math.max(12,Math.min(240,Math.max(b.width,b.height)*.35))*a,dx=(rnd()*2-1)*span,dy=(rnd()*2-1)*span,rot=(rnd()*2-1)*32*a,sx=1+(rnd()*2-1)*.28*a,sy=1+(rnd()*2-1)*.28*a,old=n.attrs.transform||"";n.attrs.transform="translate("+dx.toFixed(2)+" "+dy.toFixed(2)+") rotate("+rot.toFixed(2)+") scale("+sx.toFixed(3)+" "+sy.toFixed(3)+") "+old;var palette=E.palettes[paletteName]||E.palettes.mono;["fill","stroke"].forEach(function(k){if(n.attrs[k]&&n.attrs[k]!=="none"&&n.attrs[k]!=="transparent"){var choices=[palette.ink,palette.secondary,palette.accent];n.attrs[k]=choices[Math.floor(rnd()*choices.length)];}});return{node:n,transform:{x:dx,y:dy,rotation:rot,scaleX:sx,scaleY:sy}};}
-E.objectModel={matrix:M,identity:I,multiply:mul,point:pt,inverse:inv,parseTransform:transform,nodeMatrix:nm,worldMatrix:world,parentWorldMatrix:parentWorld,parsePath:parsePath,pathHandles:handles,serializePath:serializePath,setPathHandle:setHandle,localBounds:localBounds,transformedBounds:transformedBounds,nodeWorldBounds:nodeBounds,referenceIndex:refs,referencesTo:refsTo,renameDefinition:renameDef,removeDefinition:removeDef,makeDefinition:definition,makeInstance:instance,insertChild:insertChild,duplicateNode:duplicate,groupNode:groupNode,removeNode:removeNode,randomizeNode:randomizeNode};
+E.objectModel={matrix:M,identity:I,multiply:mul,point:pt,inverse:inv,parseTransform:transform,nodeMatrix:nm,worldMatrix:world,parentWorldMatrix:parentWorld,parsePath:parsePath,pathHandles:handles,serializePath:serializePath,setPathHandle:setHandle,localBounds:localBounds,transformedBounds:transformedBounds,nodeWorldBounds:nodeBounds,referenceIndex:refs,referencesTo:refsTo,renameDefinition:renameDef,removeDefinition:removeDef,makeDefinition:definition,makeInstance:instance,insertChild:insertChild,groupNodes:groupNodes,ungroupNode:ungroupNode,reorderNode:reorderNode,duplicateNode:duplicate,groupNode:groupNode,removeNode:removeNode,randomizeNode:randomizeNode};
 })(globalThis);

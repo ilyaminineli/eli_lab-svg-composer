@@ -279,7 +279,7 @@ test("canvas selection exposes document-space path anchors and Bézier controls"
   assert.match(engine,/OM\.pathHandles\(selected\.attrs\.d\)/);
   assert.match(app,/data-path-segment/);
   assert.match(app,/OM\.setPathHandle/);
-  assert.match(app,/inverse:OM\.inverse/);
+  assert.match(app,/pathDrag\.inverse/);
   assert.match(app,/commit\("PATH GEOMETRY EDITED"\)/);
 });
 test("SVG objects can be dragged, duplicated, grouped, deleted and randomised",()=>{
@@ -303,4 +303,14 @@ test("definition inspector preserves local SVG references on rename and guarded 
   assert.match(app,/E\.objectModel\.referencesTo/);
   assert.match(app,/E\.objectModel\.removeDefinition/);
   assert.match(app,/Remove those reference attributes too/);
+});
+
+test("inspector provides recursive collapsible hierarchy, sibling selection and structural actions",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(app,/OBJECT HIERARCHY/);
+  assert.match(app,/collapsedNodeIds/);
+  assert.match(app,/event\.shiftKey/);
+  assert.match(app,/groupNodes\(layer\.tree,selectedNodeIds\)/);
+  assert.match(app,/ungroupNode\(layer\.tree,selectedNodeId\)/);
+  assert.match(app,/reorderNode\(layer\.tree,item\.nodeId/);
 });

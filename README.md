@@ -106,3 +106,10 @@ The inspector provides object-level operations:
 Imported SVG trees remain editable through the recursive node inspector and can use the same object operations. Generated SVGs remain editable after rerolling; the generator is not treated as a destructive raster or flattened result.
 
 Current geometry caveats: path selection bounds use the Bézier control hull rather than analytically solving curve extrema; rendered text metrics and stroke expansion are not yet fully accounted for. The hierarchy is represented recursively in SVG trees, with group wrapping and inherited transforms, but a dedicated expandable hierarchy panel and multi-object group selection remain future work.
+
+
+## Recursive object hierarchy (C0.9)
+
+The inspector now exposes the SVG tree as a collapsible hierarchy. Nested groups can be expanded or collapsed independently; Shift-selection supports selecting multiple nodes; sibling nodes can be reordered in SVG paint order; and multiple siblings can be grouped without flattening their vector contents. Plain groups can be unwrapped while preserving child order. Groups carrying their own transform or style are deliberately protected from ungrouping, because removing those inherited attributes would change the artwork.
+
+Multi-object selection currently supports structural grouping and deletion, not a shared transform gizmo or simultaneous attribute editing. Grouping requires the selected objects to share one parent. Reordering is limited to siblings. These constraints are explicit to avoid silently changing nested SVG semantics.

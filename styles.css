@@ -87,3 +87,35 @@
   opacity: .35;
   cursor: not-allowed;
 }
+
+
+/* C0.9: recursive object hierarchy */
+.hierarchy-row {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr) 20px 20px;
+  align-items:center;
+  gap:3px;
+  min-height:27px;
+  border-bottom:1px solid rgba(255,255,255,.035);
+}
+.hierarchy-row.is-selected { background:#242820; }
+.hierarchy-toggle,.hierarchy-order {
+  width:20px;height:21px;padding:0;
+  border:1px solid transparent;background:transparent;
+  color:var(--muted);font:9px var(--mono);
+}
+.hierarchy-toggle:disabled { opacity:.3;cursor:default; }
+.hierarchy-order:hover,.hierarchy-toggle:not(:disabled):hover {
+  border-color:var(--line2);color:var(--accent);
+}
+.hierarchy-select {
+  display:flex;width:100%;min-width:0;justify-content:space-between;align-items:center;
+  gap:5px;padding:5px 4px;border:1px solid transparent;
+  background:transparent;color:var(--muted);text-align:left;font:8px var(--mono);
+}
+.hierarchy-select span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.hierarchy-select small { flex:none;color:var(--faint);font-size:7px; }
+.hierarchy-row.is-selected .hierarchy-select { color:var(--accent); }
+.inspector-group[data-group="SVG NODE TREE"] > .empty-state {
+  margin:0 0 8px;font-size:8px;
+}

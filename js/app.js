@@ -1,6 +1,6 @@
 (function (root) {
   "use strict";
-  var E=root.SVGComposerEngine, project=E.createProject(), selectedGenerator="geometry-field", selectedLayer=null, selectedNodeId=null, zoom=1, history=[], historyIndex=-1, toastTimer, transformDrag=null;
+  var E=root.SVGComposerEngine, project=E.createProject(), selectedGenerator="geometry-field", selectedLayer=null, selectedNodeId=null, selectedNodeIds=[], collapsedNodeIds=[], zoom=1, history=[], historyIndex=-1, toastTimer, transformDrag=null;
   function $(s){return document.querySelector(s);} function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
   function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("is-visible");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("is-visible");},1700);}
   function snapshot(){history=history.slice(0,historyIndex+1);history.push(E.clone(project));if(history.length>60)history.shift();historyIndex=history.length-1;buttons();}
@@ -12,7 +12,7 @@
     }
     project.metadata.modifiedAt=new Date().toISOString();snapshot();renderAll();$("#save-status").textContent="UNSAVED";if(message)toast(message);
   }
-  function restore(i){if(i<0||i>=history.length)return;historyIndex=i;project=E.clone(history[i]);if(!project.layers.some(function(l){return l.id===selectedLayer;})){selectedLayer=null;selectedNodeId=null;}renderAll();buttons();$("#save-status").textContent="UNSAVED";}
+  function restore(i){if(i<0||i>=history.length)return;historyIndex=i;project=E.clone(history[i]);if(!project.layers.some(function(l){return l.id===selectedLayer;})){selectedLayer=null;selectedNodeId=null;selectedNodeIds=[];}renderAll();buttons();$("#save-status").textContent="UNSAVED";}
   var selectedSceneFamily="station-crossing";
   var activeSceneRecipe=null;
   function generateCompleteScene(loadSample){
@@ -117,7 +117,7 @@
     });
   }
 
-  function renderAll(){project.layers.forEach(function(layer){E.walkTree(layer.tree,function(item){if(!item.nodeId)item.nodeId=E.id("node");});});var active=project.layers.find(function(layer){return layer.id===selectedLayer;});if(active&&(!selectedNodeId||!E.findTreeNode(active.tree,selectedNodeId)))selectedNodeId=active.tree.nodeId;var result=E.render(project,$("#artboard"),selectedLayer,selectedNodeId);if(project.sceneRecipe&&!activeSceneRecipe)activeSceneRecipe=E.clone(project.sceneRecipe);renderDefinitions();$("#node-count").textContent=result.nodeCount+" SVG NODES";$("#layer-count").textContent=result.layerCount+" LAYERS";$("#pipeline-count").textContent=result.activeStages+" ACTIVE OPERATIONS";$("#pipeline-count-badge").textContent=String(project.pipeline.length).padStart(2,"0");$("#project-title").textContent=project.name.toUpperCase();renderPipeline();renderLayers();renderInspector();renderSceneGrammar();fitArtboard();}
+  function renderAll(){project.layers.forEach(function(layer){E.walkTree(layer.tree,function(item){if(!item.nodeId)item.nodeId=E.id("node");});});var active=project.layers.find(function(layer){return layer.id===selectedLayer;});if(active&&(!selectedNodeId||!E.findTreeNode(active.tree,selectedNodeId))){selectedNodeId=active.tree.nodeId;selectedNodeIds=[selectedNodeId];}else if(active){selectedNodeIds=selectedNodeIds.filter(function(id){return !!E.findTreeNode(active.tree,id);});if(!selectedNodeIds.length)selectedNodeIds=[selectedNodeId];}var result=E.render(project,$("#artboard"),selectedLayer,selectedNodeId);if(project.sceneRecipe&&!activeSceneRecipe)activeSceneRecipe=E.clone(project.sceneRecipe);renderDefinitions();$("#node-count").textContent=result.nodeCount+" SVG NODES";$("#layer-count").textContent=result.layerCount+" LAYERS";$("#pipeline-count").textContent=result.activeStages+" ACTIVE OPERATIONS";$("#pipeline-count-badge").textContent=String(project.pipeline.length).padStart(2,"0");$("#project-title").textContent=project.name.toUpperCase();renderPipeline();renderLayers();renderInspector();renderSceneGrammar();fitArtboard();}
   function fitArtboard(){var shell=$("#artboard-shell"),ratio=project.document.width/project.document.height;shell.style.aspectRatio=project.document.width+" / "+project.document.height;if(ratio>1.45){shell.style.width="min(82%,calc(100% - 70px))";shell.style.height="auto";}else if(ratio<.72){shell.style.width="auto";shell.style.height="min(82%,calc(100% - 70px))";}else{shell.style.width="min(72%,calc(100% - 90px))";shell.style.height="auto";}shell.style.transform="scale("+zoom+")";$("#zoom-readout").textContent=Math.round(zoom*100)+"%";$("#canvas-position").textContent=project.document.width+" × "+project.document.height;}
   function addLayer(){var ctx={width:project.document.width,height:project.document.height,seed:Number($("#seed-input").value)||1,density:Number($("#density-input").value),complexity:Number($("#complexity-input").value),palette:project.palette};var layer=E.generate(selectedGenerator,ctx);project.layers.push(layer);selectedLayer=layer.id;project.seed=ctx.seed;commit("GENERATED "+layer.name);setTab("inspector");}
   function addPrimitive(type){var layer=E.createPrimitiveLayer(type,project.document.width,project.document.height,project.palette);project.layers.push(layer);selectedLayer=layer.id;commit("SVG "+type.toUpperCase()+" CREATED");setTab("inspector");}
@@ -152,7 +152,7 @@
   }
   function button(value,cls,title){var b=document.createElement("button");b.type="button";b.textContent=value;b.className=cls;b.title=title;return b;}
   function text(tag,cls,value){var e=document.createElement(tag);e.className=cls;e.textContent=value;return e;}
-  function renderLayers(){var list=$("#layer-list");list.replaceChildren();project.layers.slice().reverse().forEach(function(layer){var row=button("", "layer-row"+(layer.id===selectedLayer?" is-selected":""),layer.name);row.append(text("span","",layer.name),text("small","",layer.visible===false?"HIDDEN":"VECTOR"));row.addEventListener("click",function(){selectedLayer=layer.id;renderAll();setTab("inspector");});list.appendChild(row);});}
+  function renderLayers(){var list=$("#layer-list");list.replaceChildren();project.layers.slice().reverse().forEach(function(layer){var row=button("", "layer-row"+(layer.id===selectedLayer?" is-selected":""),layer.name);row.append(text("span","",layer.name),text("small","",layer.visible===false?"HIDDEN":"VECTOR"));row.addEventListener("click",function(){selectedLayer=layer.id;selectedNodeId=layer.tree.nodeId;selectedNodeIds=[selectedNodeId];renderAll();setTab("inspector");});list.appendChild(row);});}
   function renderInspector(){
     var root=$("#inspector-content");root.replaceChildren();
     var layer=project.layers.find(function(l){return l.id===selectedLayer;});
@@ -171,18 +171,44 @@
     });
     b.appendChild(grid);
     root.append(a,b);
-    var treePanel=section("SVG NODE TREE");treePanel.appendChild(text("h3","","SVG NODE TREE"));
+    var treePanel=section("SVG NODE TREE");treePanel.appendChild(text("h3","","OBJECT HIERARCHY"));
+    treePanel.appendChild(text("p","empty-state","Select one object or Shift-select siblings. Reorder with arrows; group multiple siblings."));
     function treeRow(item,depth){
-      var row=button("", "tree-node"+(item.nodeId===selectedNodeId?" is-selected":""),item.tag.toUpperCase());
-      row.style.paddingLeft=(8+depth*12)+"px";
-      row.append(text("span","","▱ "+(item.name||item.tag)),text("small","",item.nodeId||"NODE"));
-      row.addEventListener("click",function(){selectedNodeId=item.nodeId;renderAll();setTab("inspector");});
-      treePanel.appendChild(row);
-      (item.children||[]).forEach(function(child){treeRow(child,depth+1);});
+      var children=item.children||[],hasChildren=children.length>0,row=document.createElement("div");
+      row.className="hierarchy-row"+(selectedNodeIds.indexOf(item.nodeId)>=0?" is-selected":"");
+      row.style.paddingLeft=(4+depth*11)+"px";
+      var disclosure=button(hasChildren?(collapsedNodeIds.indexOf(item.nodeId)>=0?"＋":"−"):"·","hierarchy-toggle","Expand or collapse this group");
+      disclosure.disabled=!hasChildren;
+      disclosure.addEventListener("click",function(event){event.stopPropagation();var i=collapsedNodeIds.indexOf(item.nodeId);if(i>=0)collapsedNodeIds.splice(i,1);else collapsedNodeIds.push(item.nodeId);renderAll();setTab("inspector");});
+      var select=button("","hierarchy-select",item.tag.toUpperCase());
+      select.append(text("span","","▱ "+(item.name||item.tag)),text("small","",children.length?String(children.length).padStart(2,"0")+" CHILD":""));
+      select.addEventListener("click",function(event){
+        if(event.shiftKey){
+          if(selectedNodeIds.indexOf(item.nodeId)>=0)selectedNodeIds=selectedNodeIds.filter(function(id){return id!==item.nodeId;});
+          else selectedNodeIds=selectedNodeIds.concat(item.nodeId);
+          selectedNodeId=item.nodeId;
+        }else{selectedNodeId=item.nodeId;selectedNodeIds=[item.nodeId];}
+        renderAll();setTab("inspector");
+      });
+      var up=button("↑","hierarchy-order","Move object forward in SVG paint order");
+      var down=button("↓","hierarchy-order","Move object backward in SVG paint order");
+      up.addEventListener("click",function(event){event.stopPropagation();if(E.objectModel.reorderNode(layer.tree,item.nodeId,1))commit("OBJECT ORDER UPDATED");});
+      down.addEventListener("click",function(event){event.stopPropagation();if(E.objectModel.reorderNode(layer.tree,item.nodeId,-1))commit("OBJECT ORDER UPDATED");});
+      row.append(disclosure,select,up,down);treePanel.appendChild(row);
+      if(collapsedNodeIds.indexOf(item.nodeId)<0)children.forEach(function(child){treeRow(child,depth+1);});
     }
     treeRow(layer.tree,0);root.appendChild(treePanel);
     var selectedNode=selectedNodeId?E.findTreeNode(layer.tree,selectedNodeId):null;
-    if(!selectedNode){selectedNode=layer.tree;selectedNodeId=selectedNode.nodeId;}
+    if(!selectedNode){selectedNode=layer.tree;selectedNodeId=selectedNode.nodeId;selectedNodeIds=[selectedNodeId];}
+    if(selectedNodeIds.length>1){
+      var multi=section("MULTI OBJECT SELECTION");multi.appendChild(text("h3","","MULTI-OBJECT SELECTION"));
+      multi.appendChild(text("p","empty-state",selectedNodeIds.length+" objects selected. Grouping requires all selected objects to share the same parent."));
+      var groupMany=button("GROUP SELECTED OBJECTS","quiet-button","Create one editable group from selected sibling objects");
+      groupMany.addEventListener("click",function(){try{var group=E.objectModel.groupNodes(layer.tree,selectedNodeIds);selectedNodeId=group.nodeId;selectedNodeIds=[group.nodeId];commit("OBJECTS GROUPED");}catch(error){toast("GROUP FAILED: "+error.message);}});
+      var deleteMany=button("DELETE SELECTED OBJECTS","quiet-button","Delete selected non-root objects");
+      deleteMany.addEventListener("click",function(){try{if(selectedNodeIds.indexOf(layer.tree.nodeId)>=0)throw Error("The root SVG group cannot be deleted");selectedNodeIds.slice().forEach(function(id){E.objectModel.removeNode(layer.tree,id);});selectedNodeId=layer.tree.nodeId;selectedNodeIds=[selectedNodeId];commit("OBJECTS DELETED");}catch(error){toast("DELETE FAILED: "+error.message);}});
+      multi.append(groupMany,deleteMany);root.appendChild(multi);return;
+    }
     var shape=section("NODE ATTRIBUTES");shape.appendChild(text("h3","","NODE / "+selectedNode.tag.toUpperCase()));
     Object.keys(selectedNode.attrs||{}).filter(function(key){return key!=="data-node-id";}).forEach(function(key){
       var wrapper=text("label",""," "+key.toUpperCase()),field=input(selectedNode.attrs[key],"text");
@@ -231,15 +257,16 @@
     });
     var duplicate=button("DUPLICATE OBJECT","quiet-button","Create an editable copy beside this object");
     duplicate.disabled=selectedNode===layer.tree;
-    duplicate.addEventListener("click",function(){var copy=E.objectModel.duplicateNode(layer.tree,selectedNodeId);if(!copy){toast("ROOT GROUP CANNOT BE DUPLICATED HERE");return;}selectedNodeId=copy.nodeId;commit("SVG OBJECT DUPLICATED");});
+    duplicate.addEventListener("click",function(){var copy=E.objectModel.duplicateNode(layer.tree,selectedNodeId);if(!copy){toast("ROOT GROUP CANNOT BE DUPLICATED HERE");return;}selectedNodeId=copy.nodeId;selectedNodeIds=[copy.nodeId];commit("SVG OBJECT DUPLICATED");});
     var groupObject=button("WRAP IN GROUP","quiet-button","Place this object inside a new editable SVG group");
     groupObject.disabled=selectedNode===layer.tree;
-    groupObject.addEventListener("click",function(){var wrapped=E.objectModel.groupNode(layer.tree,selectedNodeId);if(!wrapped)return;selectedNodeId=wrapped.nodeId;commit("SVG GROUP CREATED");});
+    groupObject.addEventListener("click",function(){var wrapped=E.objectModel.groupNode(layer.tree,selectedNodeId);if(!wrapped)return;selectedNodeId=wrapped.nodeId;selectedNodeIds=[wrapped.nodeId];commit("SVG GROUP CREATED");});
+    if(selectedNode.tag==="g"){var ungroup=button("UNGROUP CHILDREN","quiet-button","Remove an unstyled group wrapper while preserving child order");ungroup.addEventListener("click",function(){try{var children=E.objectModel.ungroupNode(layer.tree,selectedNodeId);if(!children)return;selectedNodeId=children[0]?children[0].nodeId:layer.tree.nodeId;selectedNodeIds=[selectedNodeId];commit("GROUP UNWRAPPED");}catch(error){toast("UNGROUP FAILED: "+error.message);}});actions.appendChild(ungroup);}
     var deleteObject=button("DELETE OBJECT","quiet-button","Remove this SVG node from its parent group");
     deleteObject.disabled=selectedNode===layer.tree;
-    deleteObject.addEventListener("click",function(){var removed=E.objectModel.removeNode(layer.tree,selectedNodeId);if(!removed)return;selectedNodeId=layer.tree.nodeId;commit("SVG OBJECT DELETED");});
+    deleteObject.addEventListener("click",function(){var removed=E.objectModel.removeNode(layer.tree,selectedNodeId);if(!removed)return;selectedNodeId=layer.tree.nodeId;selectedNodeIds=[selectedNodeId];commit("SVG OBJECT DELETED");});
     var duplicateLayer=button("DUPLICATE LAYER","quiet-button","Duplicate the complete editable SVG layer");
-    duplicateLayer.addEventListener("click",function(){var copy=E.clone(layer);copy.id=E.id("layer");copy.name=layer.name+" COPY";project.layers.push(copy);selectedLayer=copy.id;selectedNodeId=null;commit("SVG LAYER DUPLICATED");});
+    duplicateLayer.addEventListener("click",function(){var copy=E.clone(layer);copy.id=E.id("layer");copy.name=layer.name+" COPY";project.layers.push(copy);selectedLayer=copy.id;selectedNodeId=copy.tree.nodeId;selectedNodeIds=[selectedNodeId];commit("SVG LAYER DUPLICATED");});
     actions.append(randomize,duplicate,groupObject,deleteObject,duplicateLayer);
     if(layer.source&&layer.source.generatorId){
       var reroll=button("REROLL GENERATED SVG","quiet-button","Regenerate this vector source using a new seed");
@@ -247,14 +274,14 @@
         var index=project.layers.findIndex(function(item){return item.id===layer.id;}),seed=Math.floor(Math.random()*2147483646)+1;
         var next=E.generate(layer.source.generatorId,{width:project.document.width,height:project.document.height,seed:seed,density:Number($("#density-input").value),complexity:Number($("#complexity-input").value),palette:project.palette});
         next.id=layer.id;next.name=layer.name;next.transform=E.clone(layer.transform);next.visible=layer.visible;next.locked=layer.locked;next.opacity=layer.opacity;
-        project.layers[index]=next;project.seed=seed;$("#seed-input").value=seed;selectedNodeId=null;commit("GENERATED SVG REROLLED");
+        project.layers[index]=next;project.seed=seed;$("#seed-input").value=seed;selectedNodeId=null;selectedNodeIds=[];commit("GENERATED SVG REROLLED");
       });
       actions.appendChild(reroll);
     }
     root.appendChild(actions);
     var c=section("VISIBILITY"),vis=button(layer.visible===false?"SHOW LAYER":"HIDE LAYER","quiet-button","Toggle layer visibility"),del=button("DELETE LAYER","quiet-button","Delete this layer");
     vis.addEventListener("click",function(){layer.visible=layer.visible===false;commit("VISIBILITY UPDATED");});
-    del.addEventListener("click",function(){project.layers=project.layers.filter(function(l){return l.id!==layer.id;});selectedLayer=null;commit("LAYER REMOVED");});
+    del.addEventListener("click",function(){project.layers=project.layers.filter(function(l){return l.id!==layer.id;});selectedLayer=null;selectedNodeId=null;selectedNodeIds=[];commit("LAYER REMOVED");});
     c.append(vis,document.createElement("br"),del);root.appendChild(c);
   }
   function section(label){var e=document.createElement("div");e.className="inspector-group";if(label)e.dataset.group=label;return e;}
@@ -343,7 +370,7 @@
       if(pathHandle){
         var pathNodeId=pathHandle.getAttribute("data-node-id"),pathNode=E.findTreeNode(layer.tree,pathNodeId);
         if(!pathNode||pathNode.tag!=="path"||!pathNode.attrs.d)return;
-        selectedNodeId=pathNodeId;
+        selectedNodeId=pathNodeId;selectedNodeIds=[pathNodeId];
         var pathWorld=OM.multiply(layerMatrix(layer),OM.worldMatrix(layer.tree,pathNodeId));
         pathDrag={layerId:layer.id,nodeId:pathNodeId,segment:Number(pathHandle.getAttribute("data-path-segment")),kind:pathHandle.getAttribute("data-path-kind"),initialD:pathNode.attrs.d,inverse:OM.inverse(pathWorld),changed:false};
         $("#artboard").setPointerCapture(event.pointerId);event.preventDefault();event.stopPropagation();return;
@@ -352,7 +379,7 @@
       if(nodeTarget){
         var nodeId=nodeTarget.getAttribute("data-node-id"),node=E.findTreeNode(layer.tree,nodeId);
         if(node){
-          selectedNodeId=nodeId;
+          selectedNodeId=nodeId;selectedNodeIds=[nodeId];
           var parentWorld=OM.multiply(layerMatrix(layer),OM.parentWorldMatrix(layer.tree,nodeId));
           var localStart=OM.point(OM.inverse(parentWorld),docPoint);
           nodeDrag={layerId:layer.id,nodeId:nodeId,start:localStart,initialTransform:node.attrs.transform||"",changed:false};
@@ -414,7 +441,7 @@
       if(target){
         selectedLayer=target.getAttribute("data-layer-id");
         var nodeTarget=event.target.closest("[data-node-id]");
-        if(nodeTarget)selectedNodeId=nodeTarget.getAttribute("data-node-id");
+        if(nodeTarget){selectedNodeId=nodeTarget.getAttribute("data-node-id");selectedNodeIds=[selectedNodeId];}
         renderAll();setTab("inspector");
       }
     });
