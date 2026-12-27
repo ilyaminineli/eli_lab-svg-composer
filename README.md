@@ -55,3 +55,17 @@ The Scene Builder generates complete editable environments, not only abstract pa
 
 
 Scene recipes use the versioned `.eliscene` JSON interchange format. A recipe preserves family, seed, document dimensions, palette, parameter snapshot, semantic slots and each assembly's editable source tree, bounds and transform. It can be exported separately from the working project and reopened as a reusable scene template. Recipe import validates family, slot identity, assembly uniqueness and editable group structure before replacing the current scene.
+
+
+## Scene grammar and constraint composition
+
+Each scene family now carries a versioned semantic role graph. Roles describe what an assembly represents and which other roles it depends on; the graph is validated for duplicate roles, unknown dependencies and cycles. The street-corner family separates road geometry from street furniture so every editable assembly has one stable variation-slot identity.
+
+The deterministic scene solver evaluates typed relationships against editable layer bounds and transforms:
+
+- **Gap** keeps a source assembly before or after another assembly with a minimum clearance.
+- **Anchor** aligns a named source anchor to a named target anchor. Family grammars can define semantic points such as a tabletop surface.
+- **Contain** keeps one assembly inside another assembly's usable bounds.
+- **Frame** keeps an assembly inside the document's safe frame.
+
+The solver changes layer transforms rather than baking geometry, and records each rule as **satisfied**, **adjusted**, **locked**, **unsatisfied** or **missing**. A locked source assembly is not silently moved to satisfy a relationship. The Scene Builder exposes these results under COMPOSITION GRAMMAR, and .eliscene recipes preserve the role graph, constraints and evaluation results. Constraint geometry currently uses axis-aligned layer bounds; rotation-aware polygon solving is not part of this milestone.

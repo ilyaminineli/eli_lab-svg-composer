@@ -91,11 +91,215 @@
   }});
   var sceneFamilies = [
     {id:"station-crossing",name:"Station / Crossing",slotIds:["paper","architecture","railway","train","signals","figure","annotation"]},
-    {id:"street-corner",name:"Street Corner",slotIds:["sky","architecture","street","vegetation","vehicles","annotation"]},
+    {id:"street-corner",name:"Street Corner",slotIds:["sky","architecture","street","street-furniture","vegetation","vehicles","annotation"]},
     {id:"interior-room",name:"Interior / Room",slotIds:["architecture","windows","furniture","objects","annotation"]},
     {id:"landscape",name:"Landscape",slotIds:["sky","terrain","vegetation","foreground","annotation"]},
     {id:"editorial-environment",name:"Editorial Environment",slotIds:["surface","hero-object","supporting-forms","annotation"]}
   ];
+
+  var sceneGrammars = {
+    "station-crossing": {
+      version: 1, name: "STATION / CROSSING",
+      roles: [
+        { slotId: "paper", role: "substrate", label: "Paper / registration", dependsOn: [] },
+        { slotId: "architecture", role: "structure", label: "Station / platform", dependsOn: ["paper"] },
+        { slotId: "railway", role: "infrastructure", label: "Tracks / crossing", dependsOn: ["architecture"] },
+        { slotId: "train", role: "vehicle", label: "Local train", dependsOn: ["railway"] },
+        { slotId: "signals", role: "infrastructure", label: "Signals / barrier", dependsOn: ["railway"] },
+        { slotId: "figure", role: "presence", label: "Waiting figure", dependsOn: ["railway"] },
+        { slotId: "annotation", role: "notation", label: "Editorial annotation", dependsOn: ["paper", "architecture"] }
+      ],
+      anchors: {},
+      constraints: [
+        { id: "train-clearance", label: "Train / track clearance", type: "gap", source: "train", target: "railway", axis: "y", relation: "before", gap: 0.035, unit: "ratio" },
+        { id: "figure-crossing-field", label: "Figure / crossing field", type: "contain", source: "figure", target: "railway", padding: { x: 0.005, y: 0.01 }, unit: "ratio" },
+        { id: "annotation-safe-frame", label: "Annotation / safe frame", type: "frame", source: "annotation", padding: { x: 0.025, y: 0.025 }, unit: "ratio" }
+      ]
+    },
+    "street-corner": {
+      version: 1, name: "STREET CORNER",
+      roles: [
+        { slotId: "sky", role: "atmosphere", label: "Sky / light", dependsOn: [] },
+        { slotId: "architecture", role: "structure", label: "Buildings", dependsOn: ["sky"] },
+        { slotId: "street", role: "infrastructure", label: "Road / pavement", dependsOn: ["architecture"] },
+        { slotId: "street-furniture", role: "objects", label: "Street furniture", dependsOn: ["street"] },
+        { slotId: "vegetation", role: "organic", label: "Vegetation", dependsOn: ["street"] },
+        { slotId: "vehicles", role: "vehicles", label: "Vehicles", dependsOn: ["street"] },
+        { slotId: "annotation", role: "notation", label: "Annotation", dependsOn: ["sky"] }
+      ],
+      anchors: {},
+      constraints: [
+        { id: "building-road-separation", label: "Building / road separation", type: "gap", source: "architecture", target: "street", axis: "y", relation: "before", gap: 0.005, unit: "ratio" },
+        { id: "street-furniture-frame", label: "Street furniture / frame", type: "frame", source: "street-furniture", padding: { x: 0.02, y: 0.02 }, unit: "ratio" },
+        { id: "street-annotation-frame", label: "Annotation / safe frame", type: "frame", source: "annotation", padding: { x: 0.025, y: 0.025 }, unit: "ratio" }
+      ]
+    },
+    "interior-room": {
+      version: 1, name: "INTERIOR / ROOM",
+      roles: [
+        { slotId: "architecture", role: "enclosure", label: "Wall / floor", dependsOn: [] },
+        { slotId: "windows", role: "light-source", label: "Window / light", dependsOn: ["architecture"] },
+        { slotId: "furniture", role: "furniture", label: "Furniture", dependsOn: ["architecture"] },
+        { slotId: "objects", role: "object", label: "Room objects", dependsOn: ["furniture"] },
+        { slotId: "annotation", role: "notation", label: "Annotation", dependsOn: ["architecture"] }
+      ],
+      anchors: { furniture: { surface: { x: 0.5, y: 0.28 } } },
+      constraints: [
+        { id: "window-in-room", label: "Window / room enclosure", type: "contain", source: "windows", target: "architecture", padding: { x: 0.015, y: 0.015 }, unit: "ratio" },
+        { id: "object-on-table", label: "Object / tabletop contact", type: "anchor", source: "objects", target: "furniture", axis: "y", sourceAnchor: "bottom", targetAnchor: "surface", offset: 0, unit: "ratio" },
+        { id: "interior-annotation-frame", label: "Annotation / safe frame", type: "frame", source: "annotation", padding: { x: 0.025, y: 0.025 }, unit: "ratio" }
+      ]
+    },
+    "landscape": {
+      version: 1, name: "LANDSCAPE",
+      roles: [
+        { slotId: "sky", role: "atmosphere", label: "Sky / light", dependsOn: [] },
+        { slotId: "terrain", role: "landform", label: "Terrain", dependsOn: ["sky"] },
+        { slotId: "vegetation", role: "organic", label: "Vegetation", dependsOn: ["terrain"] },
+        { slotId: "foreground", role: "foreground", label: "Foreground", dependsOn: ["terrain"] },
+        { slotId: "annotation", role: "notation", label: "Annotation", dependsOn: ["sky"] }
+      ],
+      anchors: {},
+      constraints: [
+        { id: "vegetation-in-terrain", label: "Vegetation / terrain region", type: "contain", source: "vegetation", target: "terrain", padding: { x: 0.01, y: 0.01 }, unit: "ratio" },
+        { id: "landscape-annotation-frame", label: "Annotation / safe frame", type: "frame", source: "annotation", padding: { x: 0.025, y: 0.025 }, unit: "ratio" }
+      ]
+    },
+    "editorial-environment": {
+      version: 1, name: "EDITORIAL ENVIRONMENT",
+      roles: [
+        { slotId: "surface", role: "substrate", label: "Paper / grid", dependsOn: [] },
+        { slotId: "hero-object", role: "subject", label: "Hero object", dependsOn: ["surface"] },
+        { slotId: "supporting-forms", role: "support", label: "Supporting forms", dependsOn: ["hero-object"] },
+        { slotId: "annotation", role: "notation", label: "Typography", dependsOn: ["surface"] }
+      ],
+      anchors: {},
+      constraints: [
+        { id: "hero-on-plate", label: "Hero object / plate", type: "contain", source: "hero-object", target: "surface", padding: { x: 0.02, y: 0.02 }, unit: "ratio" },
+        { id: "editorial-type-on-plate", label: "Typography / plate", type: "contain", source: "annotation", target: "surface", padding: { x: 0.02, y: 0.02 }, unit: "ratio" }
+      ]
+    }
+  };
+  function validateSceneGrammar(family) {
+    var grammar = sceneGrammars[family];
+    if (!grammar || !Array.isArray(grammar.roles) || !Array.isArray(grammar.constraints)) throw new Error("Unknown or invalid scene grammar.");
+    var roles = Object.create(null), visiting = new Set(), visited = new Set();
+    grammar.roles.forEach(function (role) {
+      if (!role.slotId || roles[role.slotId]) throw new Error("Scene grammar contains a duplicate role.");
+      roles[role.slotId] = role;
+    });
+    function visit(slotId) {
+      if (visited.has(slotId)) return;
+      if (visiting.has(slotId)) throw new Error("Scene grammar dependency cycle.");
+      if (!roles[slotId]) throw new Error("Scene grammar dependency references an unknown role.");
+      visiting.add(slotId);
+      (roles[slotId].dependsOn || []).forEach(visit);
+      visiting.delete(slotId);
+      visited.add(slotId);
+    }
+    Object.keys(roles).forEach(visit);
+    grammar.constraints.forEach(function (constraint) {
+      if (!constraint.id || !roles[constraint.source]) throw new Error("Scene grammar constraint has an unknown source role.");
+      if (constraint.target && !roles[constraint.target]) throw new Error("Scene grammar constraint has an unknown target role.");
+      if (["gap", "anchor", "contain", "frame"].indexOf(constraint.type) < 0) throw new Error("Unsupported scene grammar constraint.");
+    });
+    return true;
+  }
+  function sceneLayerRect(layer) {
+    var bounds = layer.bounds || { x: 0, y: 0, width: 0, height: 0 };
+    var transform = layer.transform || {};
+    var sx = Math.abs(Number(transform.scaleX) || 1), sy = Math.abs(Number(transform.scaleY) || 1);
+    var left = Number(bounds.x || 0) + (Number(transform.x) || 0);
+    var top = Number(bounds.y || 0) + (Number(transform.y) || 0);
+    var width = Math.max(0, Number(bounds.width) || 0) * sx;
+    var height = Math.max(0, Number(bounds.height) || 0) * sy;
+    return { left: left, top: top, right: left + width, bottom: top + height, width: width, height: height };
+  }
+  function sceneAnchor(rect, anchor, axis, custom) {
+    if (custom && Number.isFinite(custom.x) && Number.isFinite(custom.y)) {
+      return axis === "x" ? rect.left + rect.width * custom.x : rect.top + rect.height * custom.y;
+    }
+    if (axis === "x") {
+      if (anchor === "left") return rect.left;
+      if (anchor === "right") return rect.right;
+      return rect.left + rect.width * 0.5;
+    }
+    if (anchor === "top") return rect.top;
+    if (anchor === "bottom") return rect.bottom;
+    return rect.top + rect.height * 0.5;
+  }
+  function scenePadding(value, axis, size) {
+    if (value && typeof value === "object") return Math.max(0, Number(value[axis]) || 0) * size;
+    return Math.max(0, Number(value) || 0) * size;
+  }
+  function sceneContainDelta(source, target, paddingX, paddingY) {
+    var left = target.left + paddingX, right = target.right - paddingX;
+    var top = target.top + paddingY, bottom = target.bottom - paddingY;
+    if (source.width > right - left || source.height > bottom - top) return { unsatisfied: true, dx: 0, dy: 0 };
+    var dx = source.left < left ? left - source.left : (source.right > right ? right - source.right : 0);
+    var dy = source.top < top ? top - source.top : (source.bottom > bottom ? bottom - source.bottom : 0);
+    return { unsatisfied: false, dx: dx, dy: dy };
+  }
+  function applySceneGrammar(scene) {
+    var grammar = sceneGrammars[scene.family];
+    if (!grammar) return scene;
+    validateSceneGrammar(scene.family);
+    var results = [];
+    grammar.constraints.forEach(function (rule) {
+      var source = scene.layers.find(function (layer) { return layer.source && layer.source.slotId === rule.source; });
+      var target = rule.target ? scene.layers.find(function (layer) { return layer.source && layer.source.slotId === rule.target; }) : null;
+      if (!source || (rule.target && !target)) {
+        results.push({ id: rule.id, status: "missing", dx: 0, dy: 0 });
+        return;
+      }
+      var sourceRect = sceneLayerRect(source), targetRect = target ? sceneLayerRect(target) : null;
+      var dx = 0, dy = 0, unsatisfied = false;
+      if (rule.type === "gap") {
+        var axis = rule.axis === "x" ? "x" : "y";
+        var extent = axis === "x" ? scene.width : scene.height;
+        var gap = (Number(rule.gap) || 0) * (rule.unit === "ratio" ? extent : 1);
+        if (axis === "y" && rule.relation === "before") dy = Math.min(0, targetRect.top - gap - sourceRect.bottom);
+        else if (axis === "y" && rule.relation === "after") dy = Math.max(0, targetRect.bottom + gap - sourceRect.top);
+        else if (axis === "x" && rule.relation === "before") dx = Math.min(0, targetRect.left - gap - sourceRect.right);
+        else if (axis === "x" && rule.relation === "after") dx = Math.max(0, targetRect.right + gap - sourceRect.left);
+      } else if (rule.type === "anchor") {
+        var anchorAxis = rule.axis === "x" ? "x" : "y";
+        var dimension = anchorAxis === "x" ? scene.width : scene.height;
+        var custom = grammar.anchors && grammar.anchors[rule.target] && grammar.anchors[rule.target][rule.targetAnchor];
+        var sourcePoint = sceneAnchor(sourceRect, rule.sourceAnchor, anchorAxis, null);
+        var targetPoint = sceneAnchor(targetRect, rule.targetAnchor, anchorAxis, custom);
+        var offset = (Number(rule.offset) || 0) * (rule.unit === "ratio" ? dimension : 1);
+        if (anchorAxis === "x") dx = targetPoint + offset - sourcePoint;
+        else dy = targetPoint + offset - sourcePoint;
+      } else if (rule.type === "contain") {
+        var px = scenePadding(rule.padding, "x", scene.width), py = scenePadding(rule.padding, "y", scene.height);
+        var contained = sceneContainDelta(sourceRect, targetRect, px, py);
+        dx = contained.dx; dy = contained.dy; unsatisfied = contained.unsatisfied;
+      } else if (rule.type === "frame") {
+        var fx = scenePadding(rule.padding, "x", scene.width), fy = scenePadding(rule.padding, "y", scene.height);
+        var frame = { left: fx, top: fy, right: scene.width - fx, bottom: scene.height - fy };
+        frame.width = frame.right - frame.left; frame.height = frame.bottom - frame.top;
+        var framed = sceneContainDelta(sourceRect, frame, 0, 0);
+        dx = framed.dx; dy = framed.dy; unsatisfied = framed.unsatisfied;
+      }
+      var locked = scene.slots && scene.slots.some(function (slot) { return slot.id === rule.source && slot.locked; });
+      var status = unsatisfied ? "unsatisfied" : "satisfied";
+      if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
+        if (locked) status = "locked";
+        else {
+          source.transform = source.transform || { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+          source.transform.x = (Number(source.transform.x) || 0) + dx;
+          source.transform.y = (Number(source.transform.y) || 0) + dy;
+          status = "adjusted";
+        }
+      }
+      results.push({ id: rule.id, status: status, dx: Number(dx.toFixed(3)), dy: Number(dy.toFixed(3)) });
+    });
+    scene.grammar = { id: "scene-grammar/" + scene.family, version: grammar.version, name: grammar.name,
+      roles: clone(grammar.roles), constraints: clone(grammar.constraints), results: results };
+    return scene;
+  }
+
   function sceneSlot(idValue,label,description,enabled){return {id:idValue,label:label,description:description||label,enabled:enabled!==false,locked:false,version:1};}
   function makeSceneLayer(name,slotId,children,bounds){
     return {id:id("layer"),name:name,kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:bounds,tree:group(name,children),source:{type:"scene-assembly",slotId:slotId,editable:true}};
@@ -148,9 +352,9 @@
     add("02 / BUILDINGS","architecture",buildings,{x:m,y:h*.12,width:w*.84,height:h*.58});
     add("03 / ROAD & PAVEMENT","street",[node("polygon",{points:"0 "+(h*.69)+" "+w+" "+(h*.69)+" "+w+" "+h+" 0 "+h,fill:"#c0beb4",stroke:p.ink,"stroke-width":3}),node("path",{d:"M "+(w*.45)+" "+(h*.7)+" L "+(w*.39)+" "+h+" M "+(w*.55)+" "+(h*.7)+" L "+(w*.61)+" "+h,stroke:p.ink,"stroke-width":4,fill:"none"})],{x:0,y:h*.69,width:w,height:h*.31});
     var objects=[];for(var k=0;k<4;k++){var x=w*(.13+k*.23);objects.push(node("line",{x1:x,y1:h*.55,x2:x,y2:h*.79,stroke:p.ink,"stroke-width":5}),node("circle",{cx:x,cy:h*.52,r:13,fill:p.accent,stroke:p.ink,"stroke-width":3}));}
-    add("04 / STREET FURNITURE","street",objects,{x:w*.1,y:h*.48,width:w*.72,height:h*.35});
+    add("04 / STREET FURNITURE","street-furniture",objects,{x:w*.1,y:h*.48,width:w*.72,height:h*.35});
     add("05 / ANNOTATION","annotation",[node("text",{x:m,y:h*.09,fill:p.ink,"font-family":"monospace","font-size":17},"ELI LAB / URBAN OBSERVATION"),node("text",{x:m,y:h*.94,fill:p.ink,"font-family":"serif","font-size":36,"font-weight":"700"},"STREET CORNER")],{x:m,y:h*.06,width:w*.8,height:h*.9});
-    return {name:"STREET CORNER / STUDY",family:"street-corner",width:w,height:h,layers:layers,slots:[sceneSlot("sky","SKY / LIGHT"),sceneSlot("architecture","BUILDINGS"),sceneSlot("street","ROAD / STREET OBJECTS"),sceneSlot("vegetation","VEGETATION","Trees and street planting",false),sceneSlot("vehicles","VEHICLES","Cars, bicycles and transit",false),sceneSlot("annotation","ANNOTATION")]};
+    return {name:"STREET CORNER / STUDY",family:"street-corner",width:w,height:h,layers:layers,slots:[sceneSlot("sky","SKY / LIGHT"),sceneSlot("architecture","BUILDINGS"),sceneSlot("street","ROAD / PAVEMENT"),sceneSlot("street-furniture","STREET FURNITURE"),sceneSlot("vegetation","VEGETATION","Trees and street planting",false),sceneSlot("vehicles","VEHICLES","Cars, bicycles and transit",false),sceneSlot("annotation","ANNOTATION")]};
   }
   function buildInteriorScene(c){
     var p=c.palette,w=c.width,h=c.height,layers=[];
@@ -184,14 +388,16 @@
     return {name:"EDITORIAL ENVIRONMENT / 004",family:"editorial-environment",width:w,height:h,layers:layers,slots:[sceneSlot("surface","PAPER / GRID"),sceneSlot("hero-object","HERO OBJECT"),sceneSlot("supporting-forms","SUPPORTING FORMS","Additional structures",false),sceneSlot("annotation","TYPOGRAPHY")]};
   }
   function generateScene(family,raw){
-    var c=context(raw),builders={"station-crossing":buildStationScene,"street-corner":buildStreetScene,"interior-room":buildInteriorScene,"landscape":buildLandscapeScene,"editorial-environment":buildEditorialScene};
+    var source=raw||{},c=context(source),builders={"station-crossing":buildStationScene,"street-corner":buildStreetScene,"interior-room":buildInteriorScene,"landscape":buildLandscapeScene,"editorial-environment":buildEditorialScene};
     if(!builders[family])throw new Error("Unknown scene family: "+family);
-    var scene=builders[family](c);scene.seed=c.seed;return scene;
+    var scene=builders[family](c);scene.seed=c.seed;scene.palette=source.palette&&palettes[source.palette]?source.palette:"mono";
+    scene.parameters={density:c.density,complexity:c.complexity};return applySceneGrammar(scene);
   }
   function validateSceneRecipe(recipe){
     if(!recipe||recipe.format!=="ELI-LAB-SCENE-RECIPE"||recipe.formatVersion!==1||recipe.schemaVersion!==1)throw new Error("Unsupported scene recipe format.");
     if(!sceneFamilies.some(function(f){return f.id===recipe.family;}))throw new Error("Unknown scene recipe family.");
-    if(!Number.isFinite(recipe.seed)||!recipe.document||!Number.isFinite(recipe.document.width)||!Number.isFinite(recipe.document.height))throw new Error("Invalid scene recipe dimensions or seed.");
+    if(!Number.isFinite(recipe.seed)||!recipe.document||!Number.isFinite(recipe.document.width)||!Number.isFinite(recipe.document.height)||recipe.document.width<=0||recipe.document.height<=0)throw new Error("Invalid scene recipe dimensions or seed.");
+    if(recipe.grammar&&(!Array.isArray(recipe.grammar.roles)||!Array.isArray(recipe.grammar.constraints)||!Array.isArray(recipe.grammar.results)||recipe.grammar.version!==1))throw new Error("Invalid scene recipe grammar.");
     if(!Array.isArray(recipe.slots)||!Array.isArray(recipe.assemblies))throw new Error("Scene recipe is missing slots or assemblies.");
     var slotIds=new Set();
     recipe.slots.forEach(function(slot){if(!slot.id||slotIds.has(slot.id))throw new Error("Duplicate or missing scene slot ID.");slotIds.add(slot.id);slot.locked=!!slot.locked;});
@@ -208,7 +414,7 @@
     var recipe={format:"ELI-LAB-SCENE-RECIPE",formatVersion:1,schemaVersion:1,id:id("recipe"),version:1,
       family:scene.family,seed:scene.seed||1,name:scene.name,document:{width:scene.width,height:scene.height},
       generatorId:"scene-builder/"+scene.family,generatorVersion:1,palette:scene.palette||"mono",
-      parameters:clone(scene.parameters||{}),slots:clone(scene.slots),assemblies:scene.layers.map(function(layer){
+      parameters:clone(scene.parameters||{}),grammar:clone(scene.grammar||null),slots:clone(scene.slots),assemblies:scene.layers.map(function(layer){
         return {slotId:layer.source.slotId,layerId:layer.id,name:layer.name,tree:clone(layer.tree),bounds:clone(layer.bounds),transform:clone(layer.transform),visible:layer.visible!==false};
       }),source:"svg-composer-scene-builder"};
     validateSceneRecipe(recipe);return recipe;
@@ -221,7 +427,7 @@
         source:{type:"scene-assembly",slotId:assembly.slotId,editable:true,recipeId:recipe.id}};
     });
     return {name:recipe.name,family:recipe.family,width:recipe.document.width,height:recipe.document.height,seed:recipe.seed,palette:recipe.palette||"mono",
-      parameters:clone(recipe.parameters||{}),layers:layers,slots:clone(recipe.slots),recipe:clone(recipe)};
+      parameters:clone(recipe.parameters||{}),grammar:clone(recipe.grammar||null),layers:layers,slots:clone(recipe.slots),recipe:clone(recipe)};
   }
   function applySceneLocks(scene,recipe,previousLayers){
     if(!recipe||!Array.isArray(recipe.slots)||!previousLayers)return scene;
@@ -229,9 +435,10 @@
       if(!slot.locked)return;
       var old=previousLayers.find(function(l){return l.source&&l.source.slotId===slot.id;});
       var fresh=scene.layers.find(function(l){return l.source&&l.source.slotId===slot.id;});
-      if(old&&fresh){fresh.tree=clone(old.tree);fresh.source=clone(old.source);fresh.id=old.id;}
+      if(old&&fresh){fresh.tree=clone(old.tree);fresh.source=clone(old.source);fresh.id=old.id;fresh.bounds=clone(old.bounds);fresh.transform=clone(old.transform);fresh.visible=old.visible!==false;}
     });
-    return scene;
+    scene.slots=clone(recipe.slots);
+    return applySceneGrammar(scene);
   }
 
 
@@ -372,7 +579,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,render:render
   };
 })(globalThis);

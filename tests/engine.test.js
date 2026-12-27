@@ -112,3 +112,56 @@ test("scene recipe validation rejects broken scene assembly data", () => {
   broken.assemblies[0].tree = null;
   assert.throws(() => engine.validateSceneRecipe(broken), /Invalid scene assembly tree/);
 });
+
+test("scene grammar roles form valid dependency graphs for every family", () => {
+  const engine = loadEngine();
+  for (const family of engine.sceneFamilies) {
+    assert.equal(engine.validateSceneGrammar(family.id), true);
+    const grammar = engine.sceneGrammars[family.id];
+    assert.equal(new Set(grammar.roles.map((role) => role.slotId)).size, grammar.roles.length);
+  }
+});
+test("constraint solver repairs containment and reports locked violations", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1000, height: 800, seed: 11 });
+  const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
+  figure.transform.x = 10000;
+  engine.applySceneGrammar(scene);
+  const result = scene.grammar.results.find((item) => item.id === "figure-crossing-field");
+  assert.equal(result.status, "adjusted");
+  assert.ok(figure.transform.x < 10000);
+
+  const lockedScene = engine.generateScene("station-crossing", { width: 1000, height: 800, seed: 12 });
+  const lockedTrain = lockedScene.layers.find((layer) => layer.source.slotId === "train");
+  lockedTrain.transform.y = 10000;
+  lockedScene.slots.find((slot) => slot.id === "train").locked = true;
+  engine.applySceneGrammar(lockedScene);
+  const lockedResult = lockedScene.grammar.results.find((item) => item.id === "train-clearance");
+  assert.equal(lockedResult.status, "locked");
+  assert.equal(lockedTrain.transform.y, 10000);
+});
+test("all scene families produce unique assembly slots and validated grammar recipes", () => {
+  const engine = loadEngine();
+  for (const family of engine.sceneFamilies) {
+    const scene = engine.generateScene(family.id, { width: 1440, height: 900, seed: 91, palette: "mineral" });
+    const ids = scene.layers.map((layer) => layer.source.slotId);
+    assert.equal(new Set(ids).size, ids.length, family.id);
+    const recipe = engine.createSceneRecipe(scene);
+    assert.equal(engine.validateSceneRecipe(recipe), true, family.id);
+    assert.equal(recipe.grammar.id, "scene-grammar/" + family.id);
+  }
+});
+test("restored scene recipes retain the evaluated composition grammar", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("interior-room", { width: 1200, height: 900, seed: 4 });
+  const recipe = engine.createSceneRecipe(scene);
+  const restored = engine.restoreSceneFromRecipe(recipe);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.grammar)), JSON.parse(JSON.stringify(scene.grammar)));
+});
+test("UI binds multi-element handlers through querySelectorAll", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
+  assert.doesNotMatch(app, /(?<!\$)\$\("\.scene-family"\)\.forEach/);
+  assert.doesNotMatch(app, /(?<!\$)\$\("\[data-primitive\]"\)\.forEach/);
+  assert.match(app, /\$\$\("\.scene-family"\)\.forEach/);
+  assert.match(app, /\$\$\("\[data-primitive\]"\)\.forEach/);
+});

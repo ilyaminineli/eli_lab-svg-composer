@@ -32,3 +32,14 @@
 .scene-slot button{height:21px;border:1px solid var(--line2);background:transparent;color:#aab09f;font:7px var(--mono)}.scene-slot button.is-locked{color:var(--accent);border-color:#5b6945;background:#252b20}.scene-slot button.reroll{font-size:13px}
 
 .scene-action-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+
+
+.scene-grammar-list{display:flex;flex-direction:column;gap:4px}
+.scene-rule{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px;border:1px solid var(--line);background:#191c19}
+.scene-rule>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.scene-rule b{color:#c6cbbf;font:8px var(--mono);font-weight:400}
+.scene-rule small{color:var(--muted);font:7px var(--mono);overflow-wrap:anywhere}
+.scene-rule em{font:7px var(--mono);font-style:normal;color:var(--muted)}
+.scene-rule.is-adjusted em{color:var(--accent)}
+.scene-rule.is-locked em,.scene-rule.is-unsatisfied em{color:#d58a75}
+.scene-rule.is-satisfied em{color:#7d9870}
