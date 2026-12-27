@@ -323,7 +323,8 @@ test("SVG and PNG export serialize a clean artboard snapshot without editor over
   assert.match(app,/data-transform-overlay/);
   assert.match(app,/data-multi-transform-overlay/);
   assert.match(app,/data-node-overlay/);
-  assert.match(app,/function exportSvg\(\)\{var svg=prepareExportSvg\(\)/);
-  assert.match(app,/function exportPng\(\)\{var svg=prepareExportSvg\(\)/);
+  assert.match(app,/function serializeExportSvg\\(\\)/);
+  assert.match(app,/function exportSvg\\(\\)\\{download\\(new Blob\\(\\[serializeExportSvg\\(\\)\\]/);
+  assert.match(app,/function exportPng\\(\\)\\{var url=URL\\.createObjectURL\\(new Blob\\(\\[serializeExportSvg\\(\\)\\]/);
   assert.match(html,/id="export-png"/);
 });
