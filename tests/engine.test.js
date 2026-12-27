@@ -121,13 +121,13 @@ test("scene grammar roles form valid dependency graphs for every family", () => 
     assert.equal(new Set(grammar.roles.map((role) => role.slotId)).size, grammar.roles.length);
   }
 });
-test("constraint solver repairs containment and reports locked violations", () => {
+test("constraint solver repairs gap and reports locked violations", () => {
   const engine = loadEngine();
   const scene = engine.generateScene("station-crossing", { width: 1000, height: 800, seed: 11 });
   const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
   figure.transform.x = 10000;
   engine.applySceneGrammar(scene);
-  const result = scene.grammar.results.find((item) => item.id === "figure-railway-clearance");
+  const result = scene.grammar.results.find((item) => item.id === "figure-train-clearance");
   assert.equal(result.status, "adjusted");
   assert.ok(figure.transform.x < 10000);
 
@@ -206,7 +206,17 @@ test("station waiting figure stays on the near side of the railway by default", 
   const engine = loadEngine();
   const scene = engine.generateScene("station-crossing", { width: 1920, height: 1080, seed: 240713 });
   const figure = scene.layers.find((layer) => layer.source.slotId === "figure");
-  const result = scene.grammar.results.find((item) => item.id === "figure-railway-clearance");
+  const result = scene.grammar.results.find((item) => item.id === "figure-train-clearance");
   assert.equal(figure.transform.x, 0);
   assert.equal(result.status, "satisfied");
+});
+test("containment solver repairs a vegetation assembly outside the terrain bounds", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("landscape", { width: 1200, height: 900, seed: 31 });
+  const vegetation = scene.layers.find((layer) => layer.source.slotId === "vegetation");
+  vegetation.transform.x = 10000;
+  engine.applySceneGrammar(scene);
+  const result = scene.grammar.results.find((item) => item.id === "vegetation-in-terrain");
+  assert.equal(result.status, "adjusted");
+  assert.ok(vegetation.transform.x < 10000);
 });
