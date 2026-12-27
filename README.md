@@ -132,3 +132,26 @@ Shift-select objects in the hierarchy or on the artboard to expose a shared tran
 ## Object arrangement tools (C0.12)
 
 Multi-selection now includes six alignment commands (left, horizontal centre, right, top, vertical middle and bottom) and horizontal/vertical distribution. Alignment uses the union of selected document-space bounds. Distribution sorts objects along the chosen axis and spaces their bounding edges evenly between the outermost objects. Each object's change is applied as a document-space translation converted through its own parent transform; no temporary grouping or geometry flattening is used. Distribution is enabled for three or more objects.
+
+
+## Keyboard editing (C0.13)
+
+- Arrow keys nudge the selected object set by one document unit; Shift + Arrow nudges by ten.
+- Tab / Shift + Tab navigates editable objects in the active layer.
+- Shift-click adds or removes objects from the selection; Cmd/Ctrl + A selects top-level objects.
+- Cmd/Ctrl + D duplicates the current selection; Delete / Backspace removes it.
+- Cmd/Ctrl + G groups selected siblings; Cmd/Ctrl + Shift + G unwraps a plain group.
+- Cmd/Ctrl + Z and Cmd/Ctrl + Shift + Z undo and redo. Escape returns to a single selection.
+- Shortcuts are suspended while a text, number, select or editable control has focus.
+
+## Object operations (C0.14)
+
+Objects can be flipped horizontally or vertically around their document-space bounds, hidden without deletion, and locked against selection/editing. Object state is stored on editable tree nodes. Grouping remains non-destructive and preserves child identities; ungrouping a group with inherited SVG attributes remains guarded until an attribute-baking operation exists.
+
+## Document workflow (C0.15)
+
+Native project files remain versioned JSON documents (.elisc). The editor supports reusable composition templates (.elitemplate), which preserve editable layers, definitions and pipeline configuration while resetting project provenance. SVG remains an interchange/export format, and PNG remains a raster delivery format. Local recovery continues to use the most recent project snapshot.
+
+## Adapter foundation (C0.16)
+
+The standalone runtime exposes a narrow `SVGComposerAdapter` facade for project read/replace, capability discovery, selection inspection, history and core object commands. The adapter is a boundary contract only: this repository does not import HENKEI modules, mutate HENKEI state, or claim renderer parity. See [docs/ADAPTER-CONTRACT.md](docs/ADAPTER-CONTRACT.md).

@@ -520,9 +520,9 @@
     if(parent)parent.appendChild(el);return el;
   }
   function appendTree(parent,tree) {
-    if(!tree||!allowedTags.has(tree.tag))return;
+    if(!tree||!allowedTags.has(tree.tag)||tree.visible===false)return;
     if(!tree.nodeId)tree.nodeId=id("node");
-    var attrs=Object.assign({},tree.attrs||{},{"data-node-id":tree.nodeId});
+    var attrs=Object.assign({},tree.attrs||{},{"data-node-id":tree.nodeId});if(tree.locked)attrs["data-object-locked"]="true";
     var el=makeSvg(tree.tag,attrs,parent);
     if(tree.text!==undefined)el.textContent=String(tree.text);
     (tree.children||[]).forEach(function(child){appendTree(el,child);});

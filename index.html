@@ -12,8 +12,8 @@
 <div class="top-actions">
 <button id="undo-button" class="quiet-button" disabled>UNDO</button><button id="redo-button" class="quiet-button" disabled>REDO</button>
 <button id="new-project" class="quiet-button">NEW</button><button id="open-project" class="quiet-button">OPEN</button><button id="import-svg" class="quiet-button">IMPORT SVG</button>
-<button id="save-project" class="quiet-button">SAVE</button><button id="export-svg" class="primary-button">EXPORT SVG ↗</button>
-<input id="project-file" type="file" accept=".elisc,.json,application/json" hidden><input id="svg-file" type="file" accept=".svg,image/svg+xml" hidden>
+<button id="save-project" class="quiet-button">SAVE</button><button id="export-template" class="quiet-button">TEMPLATE</button><button id="export-svg" class="primary-button">EXPORT SVG ↗</button>
+<input id="project-file" type="file" accept=".elisc,.elitemplate,.json,application/json" hidden><input id="svg-file" type="file" accept=".svg,image/svg+xml" hidden>
 </div>
 </header>
 <main class="workspace">
@@ -88,7 +88,7 @@
 </aside>
 <section class="stage">
 <div class="stage-toolbar"><div class="breadcrumb"><span>PROJECT</span><i>/</i><span>SCENE 001</span><i>/</i><b>VECTOR ARTBOARD</b></div><div class="stage-tools"><button id="fit-button" class="tool-button">⌗</button><span id="zoom-readout">100%</span><button id="zoom-out" class="tool-button">−</button><button id="zoom-in" class="tool-button">＋</button></div></div>
-<div id="canvas-area" class="canvas-area"><div class="canvas-grid"></div><div id="artboard-shell" class="artboard-shell"><svg id="artboard" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-label="Live SVG composition"></svg></div><div id="canvas-position" class="canvas-position">1200 × 1200</div><div class="canvas-hint">NATIVE SVG PREVIEW <i>·</i> DOUBLE-CLICK TO EXPORT PNG</div></div>
+<div id="canvas-area" class="canvas-area"><div class="canvas-grid"></div><div id="artboard-shell" class="artboard-shell"><svg id="artboard" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-label="Live SVG composition"></svg></div><div id="canvas-position" class="canvas-position">1200 × 1200</div><div class="canvas-hint">NATIVE SVG PREVIEW <i>·</i> ARROWS NUDGE / SHIFT 10 / TAB SELECT / CMD+D DUPLICATE</div></div>
 <div class="stage-footer"><span id="node-count">0 SVG NODES</span><span id="layer-count">0 LAYERS</span><span id="pipeline-count">0 ACTIVE OPERATIONS</span><span>VECTOR / LIVE</span></div>
 </section>
 <aside class="right-panel">
