@@ -137,7 +137,7 @@ Multi-selection now includes six alignment commands (left, horizontal centre, ri
 ## Keyboard editing (C0.13)
 
 - Arrow keys nudge the selected object set by one document unit; Shift + Arrow nudges by ten.
-- Tab / Shift + Tab navigates editable objects in the active layer.
+- Alt + Left / Right navigates editable objects in the active layer (keeps normal Tab focus navigation intact).
 - Shift-click adds or removes objects from the selection; Cmd/Ctrl + A selects top-level objects.
 - Cmd/Ctrl + D duplicates the current selection; Delete / Backspace removes it.
 - Cmd/Ctrl + G groups selected siblings; Cmd/Ctrl + Shift + G unwraps a plain group.

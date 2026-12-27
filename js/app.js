@@ -184,6 +184,7 @@
       var select=button("","hierarchy-select",item.tag.toUpperCase());
       select.append(text("span","","▱ "+(item.name||item.tag)),text("small","",children.length?String(children.length).padStart(2,"0")+" CHILD":""));
       select.addEventListener("click",function(event){
+        if(item.locked){toast("OBJECT IS LOCKED");return;}
         if(event.shiftKey){
           if(selectedNodeIds.indexOf(item.nodeId)>=0)selectedNodeIds=selectedNodeIds.filter(function(id){return id!==item.nodeId;});
           else selectedNodeIds=selectedNodeIds.concat(item.nodeId);
@@ -222,12 +223,12 @@
     }
     var shape=section("NODE ATTRIBUTES");shape.appendChild(text("h3","","NODE / "+selectedNode.tag.toUpperCase()));
     Object.keys(selectedNode.attrs||{}).filter(function(key){return key!=="data-node-id";}).forEach(function(key){
-      var wrapper=text("label",""," "+key.toUpperCase()),field=input(selectedNode.attrs[key],"text");
+      var wrapper=text("label",""," "+key.toUpperCase()),field=input(selectedNode.attrs[key],"text");field.disabled=!!selectedNode.locked;
       field.addEventListener("change",function(){selectedNode.attrs[key]=field.value;commit("SVG NODE UPDATED");});
       wrapper.appendChild(field);shape.appendChild(wrapper);
     });
     if(selectedNode.text!==undefined){
-      var content=text("label","","TEXT CONTENT"),area=document.createElement("textarea");area.value=selectedNode.text;
+      var content=text("label","","TEXT CONTENT"),area=document.createElement("textarea");area.value=selectedNode.text;area.disabled=!!selectedNode.locked;
       area.addEventListener("change",function(){selectedNode.text=area.value;commit("TEXT NODE UPDATED");});
       content.appendChild(area);shape.appendChild(content);
     }
@@ -250,7 +251,7 @@
       if(editable.length){
         editable.forEach(function(point,index){
           var row=section("PATH POINT"),label=text("span","path-point-label",point.label);
-          var x=input(tokens[point.xIndex],"number"),y=input(tokens[point.yIndex],"number");x.step="any";y.step="any";
+          var x=input(tokens[point.xIndex],"number"),y=input(tokens[point.yIndex],"number");x.step="any";y.step="any";x.disabled=!!selectedNode.locked;y.disabled=!!selectedNode.locked;
           function updatePoint(){tokens[point.xIndex]=x.value;tokens[point.yIndex]=y.value;selectedNode.attrs.d=tokens.join(" ");commit("PATH POINT UPDATED");}
           x.addEventListener("change",updatePoint);y.addEventListener("change",updatePoint);
           row.append(label,text("label","","X"),x,text("label","","Y"),y);pathPanel.appendChild(row);
@@ -387,7 +388,7 @@
       if(mod&&key==="a"){event.preventDefault();selectedNodeIds=(layer.tree.children||[]).filter(function(n){return !n.locked&&n.visible!==false;}).map(function(n){return n.nodeId;});if(!selectedNodeIds.length)selectedNodeIds=[layer.tree.nodeId];selectedNodeId=selectedNodeIds[selectedNodeIds.length-1];renderAll();return;}
       if(event.key==="Delete"||event.key==="Backspace"){event.preventDefault();keyboardDelete(layer);return;}
       if(event.key==="Escape"){event.preventDefault();selectedNodeId=selectedNodeIds[selectedNodeIds.length-1]||layer.tree.nodeId;selectedNodeIds=[selectedNodeId];renderAll();return;}
-      if(event.key==="Tab"){event.preventDefault();navigateSelection(layer,event.shiftKey?-1:1);return;}
+      if(event.altKey&&(event.key==="ArrowLeft"||event.key==="ArrowRight")){event.preventDefault();navigateSelection(layer,event.key==="ArrowLeft"?-1:1);return;}
       if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].indexOf(event.key)>=0){
         event.preventDefault();var step=event.shiftKey?10:1,dx=event.key==="ArrowLeft"?-step:event.key==="ArrowRight"?step:0,dy=event.key==="ArrowUp"?-step:event.key==="ArrowDown"?step:0;
         selectedObjects(layer).forEach(function(node){if(node.locked)return;translateNodeDocument(layer,node.nodeId,dx,dy);});commit("OBJECTS NUDGED");return;
