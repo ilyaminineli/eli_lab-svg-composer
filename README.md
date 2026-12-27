@@ -75,3 +75,8 @@ Grammar evaluation is also rerun through the UI's normal edit/commit path. Trans
 
 
 Scene recipes also retain additional non-slot vector layers (including native SVG primitives and imported SVG groups) as editable extras. These are restored alongside the semantic assemblies without pretending they are part of the scene grammar.
+
+
+## Native vector manipulation (C0.7)
+
+The artboard supports direct pointer manipulation of selected layers: drag to move, corner/edge handles to scale, and the upper circular handle to rotate. The inspector exposes the recursive SVG node tree, generic node attributes and text content. Path nodes include coordinate-pair editing for common M/L/T/H/V/C/S/Q commands; arc parameter editing remains available through the path data field. A reusable definitions manager creates and edits gradients, patterns, clip paths, masks and markers, including their attributes and immediate child attributes. Definitions remain stored in the project-level `definitions` array and are emitted into SVG `defs` on render/export.

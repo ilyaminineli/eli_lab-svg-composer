@@ -248,3 +248,25 @@ test("SVG renderer exposes recursive node ids and transform handles", () => {
   assert.equal(typeof engine.walkTree, "function");
   assert.equal(typeof engine.findTreeNode, "function");
 });
+
+test("app implements pointer-driven move, resize and rotation handles", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
+  assert.match(app, /addEventListener\("pointerdown",beginTransform\)/);
+  assert.match(app, /addEventListener\("pointermove",moveTransform\)/);
+  assert.match(app, /h==="rotate"/);
+  assert.match(app, /t\.scaleX=Math\.max/);
+  assert.match(app, /t\.scaleY=Math\.max/);
+});
+test("app exposes recursive node and reusable definition inspectors", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
+  assert.match(app, /function treeRow\(item,depth\)/);
+  assert.match(app, /E\.findTreeNode\(layer\.tree,selectedNodeId\)/);
+  assert.match(app, /function renderDefinitions\(\)/);
+  assert.match(app, /linearGradient/);
+  assert.match(app, /clipPath/);
+});
+test("path point editor supports common coordinate-bearing SVG commands", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
+  assert.match(app, /arity=\{M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0\}/);
+  assert.match(app, /PATH POINT UPDATED/);
+});

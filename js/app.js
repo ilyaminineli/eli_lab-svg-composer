@@ -1,6 +1,6 @@
 (function (root) {
   "use strict";
-  var E=root.SVGComposerEngine, project=E.createProject(), selectedGenerator="geometry-field", selectedLayer=null, zoom=1, history=[], historyIndex=-1, toastTimer;
+  var E=root.SVGComposerEngine, project=E.createProject(), selectedGenerator="geometry-field", selectedLayer=null, selectedNodeId=null, zoom=1, history=[], historyIndex=-1, toastTimer, transformDrag=null;
   function $(s){return document.querySelector(s);} function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
   function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("is-visible");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("is-visible");},1700);}
   function snapshot(){history=history.slice(0,historyIndex+1);history.push(E.clone(project));if(history.length>60)history.shift();historyIndex=history.length-1;buttons();}
@@ -12,7 +12,7 @@
     }
     project.metadata.modifiedAt=new Date().toISOString();snapshot();renderAll();$("#save-status").textContent="UNSAVED";if(message)toast(message);
   }
-  function restore(i){if(i<0||i>=history.length)return;historyIndex=i;project=E.clone(history[i]);if(!project.layers.some(function(l){return l.id===selectedLayer;}))selectedLayer=null;renderAll();buttons();$("#save-status").textContent="UNSAVED";}
+  function restore(i){if(i<0||i>=history.length)return;historyIndex=i;project=E.clone(history[i]);if(!project.layers.some(function(l){return l.id===selectedLayer;})){selectedLayer=null;selectedNodeId=null;}renderAll();buttons();$("#save-status").textContent="UNSAVED";}
   var selectedSceneFamily="station-crossing";
   var activeSceneRecipe=null;
   function generateCompleteScene(loadSample){
@@ -54,6 +54,52 @@
     });
   }
 
+
+  function renderDefinitions(){
+    var host=$("#definitions-manager");if(!host)return;host.replaceChildren();
+    var head=section("SVG DEFINITIONS");head.appendChild(text("h3","","SVG DEFINITIONS"));
+    var addRow=document.createElement("div");addRow.className="definition-add";
+    [["linearGradient","LINEAR"],["radialGradient","RADIAL"],["pattern","PATTERN"],["clipPath","CLIP"],["mask","MASK"],["marker","MARKER"]].forEach(function(pair){
+      var add=button("+ "+pair[1],"quiet-button","Add "+pair[0]);
+      add.addEventListener("click",function(){
+        var idValue=E.id("def");
+        var definition={tag:pair[0],attrs:{id:idValue},children:[]};
+        if(pair[0]==="linearGradient"||pair[0]==="radialGradient"){
+          definition.children=[{tag:"stop",attrs:{offset:"0%","stop-color":"#20231d"},children:[]},{tag:"stop",attrs:{offset:"100%","stop-color":"#a5b77c"},children:[]}];
+        }else if(pair[0]==="pattern"){definition.attrs={id:idValue,patternUnits:"userSpaceOnUse",width:"12",height:"12"};definition.children=[{tag:"path",attrs:{d:"M 0 0 L 12 12",stroke:"#777", "stroke-width":"1"},children:[]}];}
+        project.definitions.push(definition);commit("SVG DEFINITION ADDED");
+      });
+      addRow.appendChild(add);
+    });
+    head.appendChild(addRow);
+    (project.definitions||[]).forEach(function(definition,index){
+      var card=section("DEFINITION"),title=button("▱ "+(definition.attrs.id||definition.tag),"definition-title",definition.tag);
+      var remove=button("×","definition-delete","Remove definition");
+      title.addEventListener("click",function(){card.classList.toggle("is-expanded");});
+      remove.addEventListener("click",function(){project.definitions.splice(index,1);commit("DEFINITION REMOVED");});
+      card.append(title,remove);
+      var attrs=section("DEFINITION ATTRIBUTES");
+      Object.keys(definition.attrs||{}).forEach(function(key){
+        var label=text("label",""," "+key.toUpperCase()),field=input(definition.attrs[key],"text");
+        field.addEventListener("change",function(){definition.attrs[key]=field.value;commit("DEFINITION UPDATED");});
+        label.appendChild(field);attrs.appendChild(label);
+      });
+      card.appendChild(attrs);
+      (definition.children||[]).forEach(function(child,childIndex){
+        var childRow=text("div","definition-child",child.tag.toUpperCase()+" / "+childIndex);
+        Object.keys(child.attrs||{}).forEach(function(key){
+          var field=input(child.attrs[key],"text");field.title=key;
+          field.addEventListener("change",function(){child.attrs[key]=field.value;commit("DEFINITION STOP UPDATED");});
+          childRow.appendChild(field);
+        });
+        card.appendChild(childRow);
+      });
+      head.appendChild(card);
+    });
+    if(!project.definitions.length)head.appendChild(text("p","empty-state","No reusable SVG definitions."));
+    host.appendChild(head);
+  }
+
   function renderSceneGrammar(){
     var list=$("#scene-grammar-list"),count=$("#scene-grammar-count");
     if(!list||!count)return;
@@ -71,7 +117,7 @@
     });
   }
 
-  function renderAll(){var result=E.render(project,$("#artboard"),selectedLayer);if(project.sceneRecipe&&!activeSceneRecipe)activeSceneRecipe=E.clone(project.sceneRecipe);$("#node-count").textContent=result.nodeCount+" SVG NODES";$("#layer-count").textContent=result.layerCount+" LAYERS";$("#pipeline-count").textContent=result.activeStages+" ACTIVE OPERATIONS";$("#pipeline-count-badge").textContent=String(project.pipeline.length).padStart(2,"0");$("#project-title").textContent=project.name.toUpperCase();renderPipeline();renderLayers();renderInspector();renderSceneGrammar();fitArtboard();}
+  function renderAll(){var result=E.render(project,$("#artboard"),selectedLayer);if(project.sceneRecipe&&!activeSceneRecipe)activeSceneRecipe=E.clone(project.sceneRecipe);renderDefinitions();$("#node-count").textContent=result.nodeCount+" SVG NODES";$("#layer-count").textContent=result.layerCount+" LAYERS";$("#pipeline-count").textContent=result.activeStages+" ACTIVE OPERATIONS";$("#pipeline-count-badge").textContent=String(project.pipeline.length).padStart(2,"0");$("#project-title").textContent=project.name.toUpperCase();renderPipeline();renderLayers();renderInspector();renderSceneGrammar();fitArtboard();}
   function fitArtboard(){var shell=$("#artboard-shell"),ratio=project.document.width/project.document.height;shell.style.aspectRatio=project.document.width+" / "+project.document.height;if(ratio>1.45){shell.style.width="min(82%,calc(100% - 70px))";shell.style.height="auto";}else if(ratio<.72){shell.style.width="auto";shell.style.height="min(82%,calc(100% - 70px))";}else{shell.style.width="min(72%,calc(100% - 90px))";shell.style.height="auto";}shell.style.transform="scale("+zoom+")";$("#zoom-readout").textContent=Math.round(zoom*100)+"%";$("#canvas-position").textContent=project.document.width+" × "+project.document.height;}
   function addLayer(){var ctx={width:project.document.width,height:project.document.height,seed:Number($("#seed-input").value)||1,density:Number($("#density-input").value),complexity:Number($("#complexity-input").value),palette:project.palette};var layer=E.generate(selectedGenerator,ctx);project.layers.push(layer);selectedLayer=layer.id;project.seed=ctx.seed;commit("GENERATED "+layer.name);setTab("inspector");}
   function addPrimitive(type){var layer=E.createPrimitiveLayer(type,project.document.width,project.document.height,project.palette);project.layers.push(layer);selectedLayer=layer.id;commit("SVG "+type.toUpperCase()+" CREATED");setTab("inspector");}
@@ -125,28 +171,57 @@
     });
     b.appendChild(grid);
     root.append(a,b);
-    var primitive=layer.tree&&layer.tree.children&&layer.tree.children.length===1?layer.tree.children[0]:null;
-    if(primitive&&["rect","circle","ellipse","line","polygon","polyline","path","text"].indexOf(primitive.tag)>=0){
-      var shape=section("SVG ELEMENT");shape.appendChild(text("h3","","SVG ELEMENT / "+primitive.tag.toUpperCase()));
-      function attrField(label,key,type){
-        var wrapper=text("label","",label),field;
-        if(type==="textarea"){field=document.createElement("textarea");field.value=primitive.attrs&&primitive.attrs[key]!==undefined?primitive.attrs[key]:"";}
-        else{field=input(primitive.attrs&&primitive.attrs[key]!==undefined?primitive.attrs[key]:"",type||"text");}
-        field.addEventListener("change",function(){primitive.attrs=primitive.attrs||{};primitive.attrs[key]=type==="number"?Number(field.value):field.value;commit("SVG ELEMENT UPDATED");});
-        wrapper.appendChild(field);shape.appendChild(wrapper);
-      }
-      if(primitive.tag==="text"){
-        var textWrap=text("label","","TEXT CONTENT"),textArea=document.createElement("textarea");textArea.value=primitive.text||"";
-        textArea.addEventListener("change",function(){primitive.text=textArea.value;commit("TEXT CONTENT UPDATED");});textWrap.appendChild(textArea);shape.appendChild(textWrap);
-      }
-      attrField("FILL","fill","text");attrField("STROKE","stroke","text");attrField("STROKE WIDTH","stroke-width","number");
-      var attributes={rect:[["X","x"],["Y","y"],["WIDTH","width"],["HEIGHT","height"],["RX","rx"],["RY","ry"]],circle:[["CX","cx"],["CY","cy"],["RADIUS","r"]],ellipse:[["CX","cx"],["CY","cy"],["RADIUS X","rx"],["RADIUS Y","ry"]],line:[["X1","x1"],["Y1","y1"],["X2","x2"],["Y2","y2"]],polygon:[["POINTS","points","textarea"]],polyline:[["POINTS","points","textarea"]],path:[["PATH DATA","d","textarea"]],text:[["X","x"],["Y","y"],["FONT SIZE","font-size","number"],["FONT FAMILY","font-family"],["FONT WEIGHT","font-weight"],["ANCHOR","text-anchor"]]};
-      (attributes[primitive.tag]||[]).forEach(function(item){var t=item[2]||(["x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","font-size"].indexOf(item[1])>=0?"number":"text");attrField(item[0],item[1],t);});
-      root.appendChild(shape);
-    }else{
-      var note=section("SVG ELEMENT");note.appendChild(text("p","empty-state","This layer contains a multi-element composition. Its source tree remains editable; node-level selection is the next editing layer."));
-      root.appendChild(note);
+    var treePanel=section("SVG NODE TREE");treePanel.appendChild(text("h3","","SVG NODE TREE"));
+    function treeRow(item,depth){
+      var row=button("", "tree-node"+(item.nodeId===selectedNodeId?" is-selected":""),item.tag.toUpperCase());
+      row.style.paddingLeft=(8+depth*12)+"px";
+      row.append(text("span","","▱ "+(item.name||item.tag)),text("small","",item.nodeId||"NODE"));
+      row.addEventListener("click",function(){selectedNodeId=item.nodeId;renderAll();setTab("inspector");});
+      treePanel.appendChild(row);
+      (item.children||[]).forEach(function(child){treeRow(child,depth+1);});
     }
+    treeRow(layer.tree,0);root.appendChild(treePanel);
+    var selectedNode=selectedNodeId?E.findTreeNode(layer.tree,selectedNodeId):null;
+    if(!selectedNode){selectedNode=layer.tree;selectedNodeId=selectedNode.nodeId;}
+    var shape=section("NODE ATTRIBUTES");shape.appendChild(text("h3","","NODE / "+selectedNode.tag.toUpperCase()));
+    Object.keys(selectedNode.attrs||{}).filter(function(key){return key!=="data-node-id";}).forEach(function(key){
+      var wrapper=text("label",""," "+key.toUpperCase()),field=input(selectedNode.attrs[key],"text");
+      field.addEventListener("change",function(){selectedNode.attrs[key]=field.value;commit("SVG NODE UPDATED");});
+      wrapper.appendChild(field);shape.appendChild(wrapper);
+    });
+    if(selectedNode.text!==undefined){
+      var content=text("label","","TEXT CONTENT"),area=document.createElement("textarea");area.value=selectedNode.text;
+      area.addEventListener("change",function(){selectedNode.text=area.value;commit("TEXT NODE UPDATED");});
+      content.appendChild(area);shape.appendChild(content);
+    }
+    if(selectedNode.tag==="path"){
+      var pathPanel=section("PATH POINTS");pathPanel.appendChild(text("h3","","PATH GEOMETRY"));
+      var tokens=(selectedNode.attrs.d||"").match(/[a-zA-Z]|[-+]?(?:\\d*\\.\\d+|\\d+\\.?\\d*)(?:e[-+]?\\d+)?/ig)||[];
+      var arity={M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0},command="",cursor=0,pairIndex=0,editable=[];
+      while(cursor<tokens.length){
+        if(/^[a-z]$/i.test(tokens[cursor])){command=tokens[cursor].toUpperCase();cursor++;if(command==="Z")continue;}
+        var count=arity[command];if(count===undefined||count===0)break;
+        if(cursor+count>tokens.length)break;
+        var startIndex=cursor,values=tokens.slice(cursor,cursor+count);
+        if(command==="A"){cursor+=count;continue;}
+        for(var vi=0;vi<count;vi+=2){
+          if(vi+1<count)editable.push({xIndex:startIndex+vi,yIndex:startIndex+vi+1,label:command+" / "+(pairIndex+1)});
+        }
+        cursor+=count;pairIndex++;
+        if(command==="M")command="L";
+      }
+      if(editable.length){
+        editable.forEach(function(point,index){
+          var row=section("PATH POINT"),label=text("span","path-point-label",point.label);
+          var x=input(tokens[point.xIndex],"number"),y=input(tokens[point.yIndex],"number");x.step="any";y.step="any";
+          function updatePoint(){tokens[point.xIndex]=x.value;tokens[point.yIndex]=y.value;selectedNode.attrs.d=tokens.join(" ");commit("PATH POINT UPDATED");}
+          x.addEventListener("change",updatePoint);y.addEventListener("change",updatePoint);
+          row.append(label,text("label","","X"),x,text("label","","Y"),y);pathPanel.appendChild(row);
+        });
+      }else pathPanel.appendChild(text("p","empty-state","This path command set has no supported coordinate pairs. Edit its path data above."));
+      shape.appendChild(pathPanel);
+    }
+    root.appendChild(shape);
     var c=section("VISIBILITY"),vis=button(layer.visible===false?"SHOW LAYER":"HIDE LAYER","quiet-button","Toggle layer visibility"),del=button("DELETE LAYER","quiet-button","Delete this layer");
     vis.addEventListener("click",function(){layer.visible=layer.visible===false;commit("VISIBILITY UPDATED");});
     del.addEventListener("click",function(){project.layers=project.layers.filter(function(l){return l.id!==layer.id;});selectedLayer=null;commit("LAYER REMOVED");});
@@ -213,7 +288,52 @@
     $("#svg-file").addEventListener("change",function(){if(this.files[0])importSvg(this.files[0]);this.value="";});
     $("#document-width").addEventListener("change",function(){updateSize(this.value,project.document.height);});$("#document-height").addEventListener("change",function(){updateSize(project.document.width,this.value);});
     $("#document-ratio").addEventListener("change",function(){var sizes={"16:9":[1600,900],"4:3":[1200,900],"1:1":[1200,1200],"3:4":[900,1200],"9:16":[900,1600],"21:9":[1680,720]};if(sizes[this.value])updateSize(sizes[this.value][0],sizes[this.value][1]);});
-    $("#artboard").addEventListener("click",function(event){var target=event.target.closest("[data-layer-id]");if(target){selectedLayer=target.getAttribute("data-layer-id");renderAll();setTab("inspector");}});$("#artboard").addEventListener("dblclick",exportPng);
+    
+    function pointerPosition(event){
+      var rect=$("#artboard").getBoundingClientRect();
+      return {x:(event.clientX-rect.left)/rect.width*project.document.width,y:(event.clientY-rect.top)/rect.height*project.document.height};
+    }
+    function beginTransform(event){
+      var target=event.target.closest("[data-layer-id]");if(!target)return;
+      var layer=project.layers.find(function(item){return item.id===target.getAttribute("data-layer-id");});if(!layer||layer.locked)return;
+      var handle=event.target.getAttribute("data-handle")||"move";
+      selectedLayer=layer.id;
+      var nodeTarget=event.target.closest("[data-node-id]");if(nodeTarget)selectedNodeId=nodeTarget.getAttribute("data-node-id");
+      var p=pointerPosition(event),t=E.clone(layer.transform||{x:0,y:0,rotation:0,scaleX:1,scaleY:1}),b=layer.bounds||{x:0,y:0,width:project.document.width,height:project.document.height};
+      var sx=t.scaleX||1,sy=t.scaleY||1,angle=(t.rotation||0)*Math.PI/180;
+      var cx=(b.x+b.width/2)*sx*Math.cos(angle)-(b.y+b.height/2)*sy*Math.sin(angle)+(t.x||0);
+      var cy=(b.x+b.width/2)*sx*Math.sin(angle)+(b.y+b.height/2)*sy*Math.cos(angle)+(t.y||0);
+      transformDrag={layerId:layer.id,handle:handle,start:p,transform:t,bounds:E.clone(b),center:{x:cx,y:cy},changed:false};
+      $("#artboard").setPointerCapture(event.pointerId);event.preventDefault();
+    }
+    function moveTransform(event){
+      if(!transformDrag)return;
+      var d=transformDrag,layer=project.layers.find(function(item){return item.id===d.layerId;});if(!layer)return;
+      var p=pointerPosition(event),dx=p.x-d.start.x,dy=p.y-d.start.y,t=E.clone(d.transform),h=d.handle;
+      if(h==="move"){t.x=(d.transform.x||0)+dx;t.y=(d.transform.y||0)+dy;}
+      else if(h==="rotate"){
+        var a0=Math.atan2(d.start.y-d.center.y,d.start.x-d.center.x),a1=Math.atan2(p.y-d.center.y,p.x-d.center.x);
+        t.rotation=(d.transform.rotation||0)+(a1-a0)*180/Math.PI;
+      }else{
+        var angle=(d.transform.rotation||0)*Math.PI/180,rx=dx*Math.cos(angle)+dy*Math.sin(angle),ry=-dx*Math.sin(angle)+dy*Math.cos(angle);
+        if(h.indexOf("e")>=0||h.indexOf("w")>=0)t.scaleX=Math.max(.02,Math.abs((d.bounds.width*(d.transform.scaleX||1)/2)+(h.indexOf("w")>=0?-rx:rx))/(d.bounds.width/2));
+        if(h.indexOf("n")>=0||h.indexOf("s")>=0)t.scaleY=Math.max(.02,Math.abs((d.bounds.height*(d.transform.scaleY||1)/2)+(h.indexOf("n")>=0?-ry:ry))/(d.bounds.height/2));
+      }
+      layer.transform=t;d.changed=true;E.render(project,$("#artboard"),selectedLayer);
+    }
+    function endTransform(){
+      if(!transformDrag)return;var changed=transformDrag.changed;transformDrag=null;
+      if(changed)commit("OBJECT TRANSFORMED");else renderAll();
+    }
+    $("#artboard").addEventListener("pointerdown",beginTransform);
+    $("#artboard").addEventListener("pointermove",moveTransform);
+    $("#artboard").addEventListener("pointerup",endTransform);
+    $("#artboard").addEventListener("pointercancel",endTransform);
+    $("#artboard").addEventListener("click",function(event){
+      var target=event.target.closest("[data-layer-id]");if(target){selectedLayer=target.getAttribute("data-layer-id");var nodeTarget=event.target.closest("[data-node-id]");selectedNodeId=nodeTarget?nodeTarget.getAttribute("data-node-id"):null;renderAll();setTab("inspector");}
+    });
+    
+
     $("#canvas-area").addEventListener("mousemove",function(event){var rect=$("#artboard").getBoundingClientRect(),x=Math.round((event.clientX-rect.left)/rect.width*project.document.width),y=Math.round((event.clientY-rect.top)/rect.height*project.document.height);$("#canvas-position").textContent="X "+String(x).padStart(4,"0")+" / Y "+String(y).padStart(4,"0");});
     $("#zoom-in").addEventListener("click",function(){zoom=Math.min(2,zoom+.1);fitArtboard();});$("#zoom-out").addEventListener("click",function(){zoom=Math.max(.3,zoom-.1);fitArtboard();});$("#fit-button").addEventListener("click",function(){zoom=1;fitArtboard();});
     $("#collapse-left").addEventListener("click",function(){$("#left-content").classList.toggle("is-hidden");this.textContent=$("#left-content").classList.contains("is-hidden")?"+":"−";});
