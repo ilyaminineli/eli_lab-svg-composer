@@ -581,7 +581,7 @@
     target.setAttribute("viewBox","0 0 "+w+" "+h);target.setAttribute("width",w);target.setAttribute("height",h);
     var defs=makeSvg("defs",{},target);
     (project.definitions||[]).forEach(function(d){appendTree(defs,d);});
-    var source=makeSvg("g",{id:"source-scene"},null),overlays=[],stages=evaluate(project.pipeline),OM=root.SVGComposerEngine.objectModel;
+    var source=makeSvg("g",{id:"source-scene"},null),overlays=[],stages=evaluate(project.pipeline),E=root.SVGComposerEngine,OM=E.objectModel;
     project.layers.forEach(function(layer){
       if(layer.visible===false)return;
       var t=layer.transform||{},g=makeSvg("g",{id:layer.id,"data-layer-id":layer.id,opacity:layer.opacity===undefined?1:layer.opacity,transform:"translate("+(t.x||0)+" "+(t.y||0)+") rotate("+(t.rotation||0)+") scale("+(t.scaleX||1)+" "+(t.scaleY||1)+")"},source);
