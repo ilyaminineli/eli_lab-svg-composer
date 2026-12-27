@@ -62,3 +62,28 @@
 .definition-delete{width:24px;height:25px;margin-left:4px;background:transparent;color:#cf897a}
 .definition-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px;border-bottom:1px solid var(--line);font:8px var(--mono);color:var(--muted)}
 .definition-child input{min-width:0;width:100%}
+
+
+/* C0.8: direct path geometry and object editing */
+.path-handle {
+  pointer-events: all;
+  touch-action: none;
+}
+[data-path-handle="true"] {
+  pointer-events: all;
+  touch-action: none;
+}
+[data-path-kind="anchor"] { cursor: move; }
+[data-path-kind="cubic-in"],
+[data-path-kind="cubic-out"],
+[data-path-kind="quadratic"] { cursor: crosshair; }
+.inspector-group[data-group="OBJECT ACTIONS"] button {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  text-align: left;
+}
+.inspector-group[data-group="OBJECT ACTIONS"] button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}

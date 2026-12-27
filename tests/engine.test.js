@@ -252,8 +252,8 @@ test("recursive SVG node lookup resolves stable identities in editable primitive
 
 test("app implements pointer-driven move, resize and rotation handles", () => {
   const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
-  assert.match(app, /addEventListener\("pointerdown",beginTransform\)/);
-  assert.match(app, /addEventListener\("pointermove",moveTransform\)/);
+  assert.match(app, /addEventListener\("pointerdown",beginCanvasInteraction\)/);
+  assert.match(app, /addEventListener\("pointermove",moveCanvasInteraction\)/);
   assert.match(app, /h==="rotate"/);
   assert.match(app, /t\.scaleX=Math\.max/);
   assert.match(app, /t\.scaleY=Math\.max/);
@@ -270,4 +270,37 @@ test("path point editor supports common coordinate-bearing SVG commands", () => 
   const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
   assert.match(app, /arity=\{M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0\}/);
   assert.match(app, /PATH POINT UPDATED/);
+});
+
+test("canvas selection exposes document-space path anchors and Bézier controls",()=>{
+  const engine=fs.readFileSync(path.join(__dirname,"..","js/engine.js"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(engine,/data-path-handle/);
+  assert.match(engine,/OM\.pathHandles\(selected\.attrs\.d\)/);
+  assert.match(app,/data-path-segment/);
+  assert.match(app,/OM\.setPathHandle/);
+  assert.match(app,/pathDrag\.inverse/);
+  assert.match(app,/commit\("PATH GEOMETRY EDITED"\)/);
+});
+test("SVG objects can be dragged, duplicated, grouped, deleted and randomised",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(app,/nodeDrag=/);
+  assert.match(app,/DUPLICATE OBJECT/);
+  assert.match(app,/WRAP IN GROUP/);
+  assert.match(app,/DELETE OBJECT/);
+  assert.match(app,/RANDOMISE OBJECT/);
+  assert.match(app,/REROLL GENERATED SVG/);
+  assert.match(app,/DUPLICATE LAYER/);
+});
+test("app renderer receives both layer and selected node identities",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(app,/E\.render\(project,\$\("#artboard"\),selectedLayer,selectedNodeId\)/);
+});
+
+test("definition inspector preserves local SVG references on rename and guarded deletion",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"..","js/app.js"),"utf8");
+  assert.match(app,/E\.objectModel\.renameDefinition/);
+  assert.match(app,/E\.objectModel\.referencesTo/);
+  assert.match(app,/E\.objectModel\.removeDefinition/);
+  assert.match(app,/Remove those reference attributes too/);
 });
