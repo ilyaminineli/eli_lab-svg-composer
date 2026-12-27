@@ -189,3 +189,16 @@ test("scene grammar is recalculated on committed UI edits", () => {
   assert.match(app, /var sceneState=\{family:project\.sceneRecipe\.family/);
   assert.match(app, /E\.applySceneGrammar\(sceneState\);project\.sceneRecipe\.grammar=sceneState\.grammar/);
 });
+test("scene recipes preserve non-slot vector layers as editable extras", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1200, height: 900, seed: 6 });
+  const semanticCount = scene.layers.length;
+  const primitive = engine.createPrimitiveLayer("circle", 1200, 900, "mono");
+  scene.layers.push(primitive);
+  const recipe = engine.createSceneRecipe(scene);
+  assert.equal(recipe.assemblies.length, semanticCount);
+  assert.equal(recipe.extras.length, 1);
+  const restored = engine.restoreSceneFromRecipe(recipe);
+  assert.equal(restored.layers.length, semanticCount + 1);
+  assert.equal(restored.layers[semanticCount].source.primitiveType, "circle");
+});

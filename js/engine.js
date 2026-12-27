@@ -408,15 +408,22 @@
       if(!assembly.tree||assembly.tree.tag!=="g"||!Array.isArray(assembly.tree.children))throw new Error("Invalid scene assembly tree.");
       if(!assembly.bounds||![assembly.bounds.x,assembly.bounds.y,assembly.bounds.width,assembly.bounds.height].every(Number.isFinite))throw new Error("Invalid scene assembly bounds.");
     });
+    if(recipe.extras!==undefined&&!Array.isArray(recipe.extras))throw new Error("Invalid extra scene layers.");
+    (recipe.extras||[]).forEach(function(layer){
+      if(!layer||!layer.id||!layer.tree||!layer.transform||!layer.bounds||
+        ![layer.bounds.x,layer.bounds.y,layer.bounds.width,layer.bounds.height].every(Number.isFinite))throw new Error("Invalid extra scene layer.");
+    });
     return true;
   }
   function createSceneRecipe(scene){
+    var semanticLayers=scene.layers.filter(function(layer){return layer.source&&typeof layer.source.slotId==="string";});
+    var extraLayers=scene.layers.filter(function(layer){return !layer.source||typeof layer.source.slotId!=="string";});
     var recipe={format:"ELI-LAB-SCENE-RECIPE",formatVersion:1,schemaVersion:1,id:id("recipe"),version:1,
       family:scene.family,seed:scene.seed||1,name:scene.name,document:{width:scene.width,height:scene.height},
       generatorId:"scene-builder/"+scene.family,generatorVersion:1,palette:scene.palette||"mono",
-      parameters:clone(scene.parameters||{}),grammar:clone(scene.grammar||null),slots:clone(scene.slots),assemblies:scene.layers.map(function(layer){
+      parameters:clone(scene.parameters||{}),grammar:clone(scene.grammar||null),slots:clone(scene.slots),assemblies:semanticLayers.map(function(layer){
         return {slotId:layer.source.slotId,layerId:layer.id,name:layer.name,tree:clone(layer.tree),bounds:clone(layer.bounds),transform:clone(layer.transform),visible:layer.visible!==false};
-      }),source:"svg-composer-scene-builder"};
+      }),extras:clone(extraLayers),source:"svg-composer-scene-builder"};
     validateSceneRecipe(recipe);return recipe;
   }
   function restoreSceneFromRecipe(recipe){
@@ -426,6 +433,7 @@
         transform:clone(assembly.transform||{x:0,y:0,rotation:0,scaleX:1,scaleY:1}),bounds:clone(assembly.bounds),tree:clone(assembly.tree),
         source:{type:"scene-assembly",slotId:assembly.slotId,editable:true,recipeId:recipe.id}};
     });
+    layers=layers.concat(clone(recipe.extras||[]));
     return {name:recipe.name,family:recipe.family,width:recipe.document.width,height:recipe.document.height,seed:recipe.seed,palette:recipe.palette||"mono",
       parameters:clone(recipe.parameters||{}),grammar:clone(recipe.grammar||null),layers:layers,slots:clone(recipe.slots),recipe:clone(recipe)};
   }

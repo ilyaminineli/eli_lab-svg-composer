@@ -72,3 +72,6 @@ The solver changes layer transforms rather than baking geometry, and records eac
 
 
 Grammar evaluation is also rerun through the UI's normal edit/commit path. Transform changes therefore update the constraint report immediately, rather than leaving generation-time diagnostics stale.
+
+
+Scene recipes also retain additional non-slot vector layers (including native SVG primitives and imported SVG groups) as editable extras. These are restored alongside the semantic assemblies without pretending they are part of the scene grammar.
