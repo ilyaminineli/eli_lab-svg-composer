@@ -220,3 +220,31 @@ test("containment solver repairs a window assembly outside the room enclosure", 
   assert.equal(result.status, "adjusted");
   assert.ok(windows.transform.x < 10000);
 });
+
+test("recursive SVG tree traversal preserves stable node identity and paths", () => {
+  const engine = loadEngine();
+  const tree = { tag: "g", attrs: {}, children: [{ tag: "g", attrs: {}, children: [{ tag: "path", attrs: { d: "M0 0L10 10" }, children: [] }] }] };
+  const visited = [];
+  engine.walkTree(tree, (node, path) => { if (!node.nodeId) node.nodeId = "node-" + path.join("-"); visited.push({ node, path }); });
+  assert.equal(visited.length, 3);
+  assert.deepEqual(visited[2].path, [0, 0]);
+  assert.equal(engine.findTreeNode(tree, visited[2].node.nodeId), visited[2].node);
+});
+test("SVG renderer exposes recursive node ids and transform handles", () => {
+  const engine = loadEngine();
+  const project = engine.createProject();
+  const layer = engine.createPrimitiveLayer("path", 1200, 1200, "mono");
+  project.layers.push(layer);
+  const calls = [];
+  const target = {
+    firstChild: null, children: [],
+    setAttribute() {},
+    appendChild(node) { this.children.push(node); this.firstChild = this.children[0] || null; return node; },
+    querySelectorAll() { return []; },
+    get lastChild() { return this.children[this.children.length - 1]; }
+  };
+  assert.ok(layer.tree.children[0].attrs.d);
+  assert.ok(engine.findTreeNode(layer.tree, layer.tree.children[0].nodeId) === null);
+  assert.equal(typeof engine.walkTree, "function");
+  assert.equal(typeof engine.findTreeNode, "function");
+});

@@ -521,9 +521,22 @@
   }
   function appendTree(parent,tree) {
     if(!tree||!allowedTags.has(tree.tag))return;
-    var el=makeSvg(tree.tag,tree.attrs||{},parent);
+    if(!tree.nodeId)tree.nodeId=id("node");
+    var attrs=Object.assign({},tree.attrs||{},{"data-node-id":tree.nodeId});
+    var el=makeSvg(tree.tag,attrs,parent);
     if(tree.text!==undefined)el.textContent=String(tree.text);
     (tree.children||[]).forEach(function(child){appendTree(el,child);});
+  }
+  function walkTree(tree,callback,path) {
+    if(!tree)return;
+    path=path||[];
+    callback(tree,path);
+    (tree.children||[]).forEach(function(child,index){walkTree(child,callback,path.concat(index));});
+  }
+  function findTreeNode(tree,nodeId) {
+    var found=null;
+    walkTree(tree,function(item){if(item.nodeId===nodeId)found=item;});
+    return found;
   }
   function makeFilter(defs,stage,seed,suffix) {
     var idValue="fx-"+String(stage.id).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+String(suffix||"scene").replace(/[^a-zA-Z0-9_-]/g,""),a=stage.intensity/100;
@@ -578,7 +591,16 @@
         wrapper.appendChild(current);current=wrapper;
       });
       g.appendChild(current);
-      if(selectedId===layer.id&&layer.bounds){var b=layer.bounds;makeSvg("rect",{x:b.x,y:b.y,width:b.width,height:b.height,fill:"none",stroke:"#7b9849","stroke-width":1.5,"stroke-dasharray":"5 5","vector-effect":"non-scaling-stroke","pointer-events":"none"},g);}
+      if(selectedId===layer.id&&layer.bounds){
+        var b=layer.bounds,tx=Number(t.x)||0,ty=Number(t.y)||0,sx=Number(t.scaleX)||1,sy=Number(t.scaleY)||1,rotation=Number(t.rotation)||0;
+        var overlay=makeSvg("g",{"data-transform-overlay":"true",transform:"translate("+tx+" "+ty+") rotate("+rotation+") scale("+sx+" "+sy+")","pointer-events":"all"},target);
+        makeSvg("rect",{x:b.x,y:b.y,width:b.width,height:b.height,fill:"none",stroke:"#9bb56d","stroke-width":1.5,"stroke-dasharray":"5 4","vector-effect":"non-scaling-stroke","pointer-events":"none"},overlay);
+        var handles=[["nw",b.x,b.y],["n",b.x+b.width/2,b.y],["ne",b.x+b.width,b.y],["e",b.x+b.width,b.y+b.height/2],["se",b.x+b.width,b.y+b.height],["s",b.x+b.width/2,b.y+b.height],["sw",b.x,b.y+b.height],["w",b.x,b.y+b.height/2]];
+        handles.forEach(function(h){makeSvg("rect",{x:h[1]-5,y:h[2]-5,width:10,height:10,fill:"#171a16",stroke:"#b5ce82","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-handle":h[0],"data-layer-id":layer.id,cursor:h[0]+"-resize"},overlay);});
+        var rotateX=b.x+b.width/2,rotateY=b.y-28;
+        makeSvg("line",{x1:rotateX,y1:b.y,x2:rotateX,y2:rotateY,stroke:"#b5ce82","stroke-width":1,"vector-effect":"non-scaling-stroke","pointer-events":"none"},overlay);
+        makeSvg("circle",{cx:rotateX,cy:rotateY,r:5,fill:"#171a16",stroke:"#b5ce82","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-handle":"rotate","data-layer-id":layer.id,cursor:"grab"},overlay);
+      }
     });
     target.appendChild(source);
     if(!project.document.transparent)makeSvg("rect",{x:0,y:0,width:w,height:h,fill:project.document.background||palettes.mono.background,"data-document-background":"true"},target).parentNode.insertBefore(target.lastChild,target.children[1]||null);
@@ -588,6 +610,6 @@
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
     generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
-    createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,render:render
+    createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,walkTree:walkTree,findTreeNode:findTreeNode,render:render
   };
 })(globalThis);
