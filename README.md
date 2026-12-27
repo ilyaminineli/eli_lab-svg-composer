@@ -69,3 +69,6 @@ The deterministic scene solver evaluates typed relationships against editable la
 - **Frame** keeps an assembly inside the document's safe frame.
 
 The solver changes layer transforms rather than baking geometry, and records each rule as **satisfied**, **adjusted**, **locked**, **unsatisfied** or **missing**. A locked source assembly is not silently moved to satisfy a relationship. The Scene Builder exposes these results under COMPOSITION GRAMMAR, and .eliscene recipes preserve the role graph, constraints and evaluation results. Constraint geometry currently uses axis-aligned layer bounds; rotation-aware polygon solving is not part of this milestone.
+
+
+Grammar evaluation is also rerun through the UI's normal edit/commit path. Transform changes therefore update the constraint report immediately, rather than leaving generation-time diagnostics stale.

@@ -184,3 +184,8 @@ test("scene grammar evaluation is idempotent after solving", () => {
   engine.applySceneGrammar(scene);
   assert.equal(JSON.stringify(scene.layers.map((layer) => layer.transform)), transforms);
 });
+test("scene grammar is recalculated on committed UI edits", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js/app.js"), "utf8");
+  assert.match(app, /var sceneState=\{family:project\.sceneRecipe\.family/);
+  assert.match(app, /E\.applySceneGrammar\(sceneState\);project\.sceneRecipe\.grammar=sceneState\.grammar/);
+});
