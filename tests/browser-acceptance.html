@@ -34,9 +34,12 @@
   if(!exported.includes("<path"))throw Error("clean SVG export omitted vector content");
   var template=app.getTemplateProject();
   if(!template.metadata.template||template.id===redone.id||template.layers.length!==redone.layers.length)throw Error("template creation did not preserve content with separate template identity");
-  doc.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true}));
+  var selectionBeforeNudge=win.SVGComposerAdapter.getSelection();
+  if(selectionBeforeNudge.layerId!==layerId||selectionBeforeNudge.nodeIds.indexOf(nodeId)<0)throw Error("selected object state was lost before keyboard nudge: "+JSON.stringify(selectionBeforeNudge));
+  if(doc.activeElement&&doc.activeElement.blur)doc.activeElement.blur();
+  path.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowRight",code:"ArrowRight",bubbles:true,cancelable:true}));
   var nudged=app.getProject(),nl=nudged.layers.find(function(l){return l.id===layerId;}),nn=find(nl.tree,nodeId);
-  if(!nn||nn.attrs.transform===rn.attrs.transform)throw Error("ArrowRight did not nudge selected object");
+  if(!nn||nn.attrs.transform===rn.attrs.transform)throw Error("ArrowRight did not nudge selected object; before="+rn.attrs.transform+" after="+(nn&&nn.attrs.transform));
   doc.dispatchEvent(new win.KeyboardEvent("keydown",{key:"d",ctrlKey:true,bubbles:true,cancelable:true}));
   var duplicated=app.getProject(),dl=duplicated.layers.find(function(l){return l.id===layerId;});
   if(!dl||dl.tree.children.length!==2)throw Error("Ctrl+D did not duplicate selected object");
