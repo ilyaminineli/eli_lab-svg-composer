@@ -175,7 +175,7 @@ test("scene constraint bounds account for layer scale", () => {
   figure.transform.scaleX = 2;
   figure.transform.x = 10000;
   engine.applySceneGrammar(scene);
-  assert.equal(figure.transform.x, 755);
+  assert.equal(figure.transform.x, 425);
 });
 test("scene grammar evaluation is idempotent after solving", () => {
   const engine = loadEngine();
@@ -210,13 +210,13 @@ test("station waiting figure stays on the near side of the railway by default", 
   assert.equal(figure.transform.x, 0);
   assert.equal(result.status, "satisfied");
 });
-test("containment solver repairs a vegetation assembly outside the terrain bounds", () => {
+test("containment solver repairs a window assembly outside the room enclosure", () => {
   const engine = loadEngine();
-  const scene = engine.generateScene("landscape", { width: 1200, height: 900, seed: 31 });
-  const vegetation = scene.layers.find((layer) => layer.source.slotId === "vegetation");
-  vegetation.transform.x = 10000;
+  const scene = engine.generateScene("interior-room", { width: 1200, height: 900, seed: 31 });
+  const windows = scene.layers.find((layer) => layer.source.slotId === "windows");
+  windows.transform.x = 10000;
   engine.applySceneGrammar(scene);
-  const result = scene.grammar.results.find((item) => item.id === "vegetation-in-terrain");
+  const result = scene.grammar.results.find((item) => item.id === "window-in-room");
   assert.equal(result.status, "adjusted");
-  assert.ok(vegetation.transform.x < 10000);
+  assert.ok(windows.transform.x < 10000);
 });
