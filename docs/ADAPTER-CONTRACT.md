@@ -63,6 +63,6 @@ Host adapters should treat these inspection results as snapshots, not subscripti
 
 ## Contract evolution and companion milestone
 
-C0.19 verifies the current facade at smoke-test level. C0.22 will add explicit capability identifiers, contract/schema version reporting and portable fixtures; until then, consumers must treat the current facade as a foundation contract rather than a stable cross-version interchange guarantee.
+C0.19 verifies the current facade at smoke-test level. C0.23 will add explicit capability identifiers, contract/schema version reporting and portable fixtures; until then, consumers must treat the current facade as a foundation contract rather than a stable cross-version interchange guarantee.
 
 The HENKEI integration sequence begins with I0/I1 in [HENKEI's Cross-Project Integration Roadmap](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/CROSS_PROJECT_INTEGRATION.md). SVG Composer remains independent: it does not gain a HENKEI runtime dependency, and HENKEI-side translation remains responsible for mapping supported content into ELIHK and HENKEI commands. Contract tests must continue to run in this repository alone.
