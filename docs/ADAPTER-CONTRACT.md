@@ -66,3 +66,8 @@ Host adapters should treat these inspection results as snapshots, not subscripti
 C0.19 verifies the current facade at smoke-test level. C0.23 will add explicit capability identifiers, contract/schema version reporting and portable fixtures; until then, consumers must treat the current facade as a foundation contract rather than a stable cross-version interchange guarantee.
 
 The HENKEI integration sequence begins with I0/I1 in [HENKEI's Cross-Project Integration Roadmap](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/CROSS_PROJECT_INTEGRATION.md). SVG Composer remains independent: it does not gain a HENKEI runtime dependency, and HENKEI-side translation remains responsible for mapping supported content into ELIHK and HENKEI commands. Contract tests must continue to run in this repository alone.
+
+
+## C0.21 geometry contract note
+
+Arc path segments expose editable endpoint, horizontal-radius, vertical-radius and rotation handles. Radius/rotation controls are local path-space controls; edits serialize back to the existing SVG `A` command and do not convert the arc to a path approximation. Path-handle coordinates must be finite. Text bounds remain explicitly conservative estimates and must not be treated as exact font metrics. This is a standalone SVG editing contract; HENKEI adoption must translate supported geometry into its existing ELIHK definition/instance and session contracts, not import this application's tree or project model.
