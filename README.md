@@ -165,3 +165,8 @@ SVG and PNG exports are serialized from a clean snapshot of the evaluated artboa
 ## Interaction and adapter acceptance (C0.19)
 
 The Chromium acceptance flow now exercises pointer transforms with undo/redo, arrow-key nudging, duplicate/delete shortcuts, inherited parent-group locking, adapter capability discovery, reusable-template creation and clean SVG serialization. This is a smoke-level integration contract; it is not a full visual regression suite.
+
+
+## Adapter inspection and validation (C0.20)
+
+The standalone adapter contract is version 1.1.0. It exposes read-only document metadata and ordered layer summaries without returning live model references, plus a non-mutating project validation result suitable for host-side preflight. `dispatch("undo"|"redo")` is available independently of object selection. Nudge commands require finite document-space deltas and report `false` when no editable selection can be changed. These additions improve host integration and diagnostics without introducing a HENKEI dependency or changing project ownership.
