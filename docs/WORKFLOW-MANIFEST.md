@@ -21,7 +21,7 @@ Each descriptor contains:
 - `deterministic`: the same generator version, seed and context produce the same editable tree.
 - `parameters`: supported context fields: `width`, `height`, `seed`, `density`, `complexity`, and `palette`.
 
-Generators return editable SVG node trees, not flattened SVG strings or raster images. The generated layer stores generator provenance, version, seed and the density/complexity parameters used.
+Generators return editable SVG node trees, not flattened SVG strings or raster images. The generated layer stores generator provenance, version, seed, document dimensions, palette and the density/complexity parameters used. Selective regeneration reuses that originating context unless the caller explicitly overrides it.
 
 ## Preset stages
 
