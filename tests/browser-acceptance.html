@@ -5,7 +5,7 @@
 <script>
 (function(){
  var body=document.body,frame=document.getElementById("app"),timer=setTimeout(function(){body.dataset.acceptance="FAIL";body.textContent="FAIL: application load timeout";},12000);
- frame.addEventListener("load",function(){try{
+ frame.addEventListener("load",async function(){try{
   var win=frame.contentWindow,doc=frame.contentDocument,app=win.SVGComposerApp,svg=doc.querySelector("#artboard");
   if(!app||!svg)throw Error("editor did not initialize");
   var project=app.getProject();
@@ -85,7 +85,7 @@
   app.redo();
   if(app.getProject().layers.find(function(l){return l.id===arcLayerId;}).tree.children[0].attrs.d===arcD)throw Error("arc handle edit was not redoable");
 
-  var hierarchyProject=app.getProject(),hierarchyLayerId="browser-nested-hierarchy",hierarchyIds=["nested-rect-a","nested-rect-b"],nestedTree={tag:"g",nodeId:"nested-root",attrs:{},children:[{tag:"g",nodeId:"nested-parent",attrs:{transform:"translate(25 15)"},children:[{tag:"g",nodeId:"nested-group",attrs:{transform:"rotate(90)"},children:[{tag:"rect",nodeId:hierarchyIds[0],attrs:{x:0,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"rect",nodeId:hierarchyIds[1],attrs:{x:30,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"path",nodeId:"nested-arc",attrs:{transform:"scale(2 1)",d:"M0 0 A20 10 0 0 1 40 0",fill:"none",stroke:"#fff","stroke-width":2},children:[]}]}]}]};
+  var hierarchyProject=app.getProject(),hierarchyLayerId="browser-nested-hierarchy",hierarchyIds=["nested-rect-a","nested-rect-b"],nestedTree={tag:"g",nodeId:"nested-root",attrs:{},children:[{tag:"g",nodeId:"nested-parent",attrs:{transform:"translate(25 15)"},children:[{tag:"g",nodeId:"nested-group",attrs:{transform:"rotate(90)",fill:"#f0f",stroke:"#111","stroke-width":"2"},children:[{tag:"rect",nodeId:hierarchyIds[0],attrs:{x:0,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"rect",nodeId:hierarchyIds[1],attrs:{x:30,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"path",nodeId:"nested-arc",attrs:{transform:"scale(2 1)",d:"M0 0 A20 10 0 0 1 40 0",fill:"none",stroke:"#fff","stroke-width":2},children:[]}]}]},{tag:"g",nodeId:"other-parent",attrs:{transform:"translate(5 5)"},children:[{tag:"rect",nodeId:"cross-parent-node",attrs:{x:5,y:5,width:8,height:8},children:[]}]}]};
   hierarchyProject.layers.push({id:hierarchyLayerId,name:"Nested hierarchy acceptance",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:0,y:0,width:120,height:120},tree:nestedTree,source:{type:"browser-nested-hierarchy"}});
   app.openProject(hierarchyProject);svg=doc.querySelector("#artboard");
   var OM=win.SVGComposerEngine.objectModel,arcBounds=OM.nodeWorldBounds(nestedTree,"nested-arc");
@@ -93,12 +93,24 @@
   var first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]'),second;
   if(!first||!svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]'))throw Error("nested hierarchy fixture did not render");
   first.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+
+  var cross=svg.querySelector('[data-node-id="cross-parent-node"]');
+  cross.dispatchEvent(new win.MouseEvent("click",{bubbles:true,shiftKey:true}));
+  if(win.SVGComposerAdapter.getSelection().nodeIds.length!==2)throw Error("cross-parent selection fixture did not select both objects");
+  var beforeRejected=JSON.stringify(app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;}).tree);
+  win.SVGComposerAdapter.dispatch("group");
+  var afterRejected=JSON.stringify(app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;}).tree);
+  if(afterRejected!==beforeRejected)throw Error("cross-parent grouping mutated the hierarchy instead of rejecting the operation");
+  if(!doc.querySelector("#toast").textContent.includes("same parent group"))throw Error("cross-parent grouping did not report its sibling constraint");
+  first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]');
+  first.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
   second=svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]');
   second.dispatchEvent(new win.MouseEvent("click",{bubbles:true,shiftKey:true}));
   if(win.SVGComposerAdapter.getSelection().nodeIds.length!==2)throw Error("nested sibling multi-selection was not retained");
   win.SVGComposerAdapter.dispatch("group");
   var groupedProject=app.getProject(),groupedLayer=groupedProject.layers.find(function(l){return l.id===hierarchyLayerId;}),nestedParent=groupedLayer.tree.children[0],nestedGroup=nestedParent.children[0],createdGroup=nestedGroup.children[0];
   if(nestedGroup.attrs.transform!=="rotate(90)"||createdGroup.tag!=="g"||createdGroup.children.map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested grouping lost parent transform or child identity");
+  if(nestedGroup.attrs.fill!=="#f0f"||nestedGroup.attrs.stroke!=="#111"||nestedGroup.attrs["stroke-width"]!=="2")throw Error("grouping changed inherited presentation attributes");
   app.undo();
   var ungroupedLayer=app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;});
   if(ungroupedLayer.tree.children[0].children[0].children.slice(0,2).map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested group operation was not undoable");
@@ -106,7 +118,42 @@
   var regroupedLayer=app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;});
   if(regroupedLayer.tree.children[0].children[0].children[0].children.map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested group operation was not redoable");
 
-  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag and undo/redo; keyboard nudge/duplicate/delete; adapter/template contract; clean export; inherited object lock."
+  var groupedNodeId=regroupedLayer.tree.children[0].children[0].children[0].nodeId,groupedElement=svg.querySelector('[data-node-id="'+groupedNodeId+'"]');
+  if(!groupedElement)throw Error("group wrapper is missing after redo");
+  groupedElement.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  win.SVGComposerAdapter.dispatch("ungroup");
+  var ungroupedAgain=app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;}),restoredParent=ungroupedAgain.tree.children[0].children[0];
+  if(restoredParent.children.slice(0,2).map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested ungroup did not restore child order and identity");
+  if(restoredParent.attrs.fill!=="#f0f"||restoredParent.attrs.stroke!=="#111"||restoredParent.attrs["stroke-width"]!=="2")throw Error("ungroup changed inherited presentation attributes");
+
+
+  var definitionProject=app.getProject(),definitionLayerId="browser-definition-roundtrip";
+  definitionProject.definitions=[
+    {tag:"linearGradient",attrs:{id:"acceptance-paint",x1:"0%",y1:"0%",x2:"100%",y2:"0%"},children:[{tag:"stop",attrs:{offset:"0%","stop-color":"#f0f"},children:[]},{tag:"stop",attrs:{offset:"100%","stop-color":"#111"},children:[]}]},
+    {tag:"clipPath",attrs:{id:"acceptance-clip"},children:[{tag:"circle",attrs:{cx:"30",cy:"30",r:"24"},children:[]}]},
+    {tag:"marker",attrs:{id:"acceptance-arrow",markerWidth:"8",markerHeight:"8",refX:"4",refY:"4"},children:[{tag:"path",attrs:{d:"M0 0 L8 4 L0 8 Z"},children:[]}]},
+    {tag:"symbol",attrs:{id:"acceptance-symbol",viewBox:"0 0 10 10"},children:[{tag:"path",attrs:{d:"M0 0 L10 5 L0 10 Z"},children:[]}]}
+  ];
+  definitionProject.layers.push({id:definitionLayerId,name:"Definition roundtrip",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:0,y:0,width:80,height:80},tree:{tag:"g",nodeId:"definition-root",attrs:{},children:[{tag:"path",nodeId:"definition-path",attrs:{d:"M5 5 L55 5 L55 55 Z",fill:"url(#acceptance-paint)","clip-path":"url(#acceptance-clip)","marker-end":"url(#acceptance-arrow)"},children:[]},{tag:"use",nodeId:"definition-use",attrs:{href:"#acceptance-symbol",x:"60",y:"60",width:"20",height:"20"},children:[]}]},source:{type:"browser-definition-roundtrip"}});
+  app.openProject(definitionProject);
+  var exportedSvg=app.getExportSvg(),parsedExport=new win.DOMParser().parseFromString(exportedSvg,"image/svg+xml");
+  if(parsedExport.querySelector("parsererror"))throw Error("SVG export produced invalid XML");
+  ["acceptance-paint","acceptance-clip","acceptance-arrow","acceptance-symbol"].forEach(function(id){if(!parsedExport.querySelector('[id="'+id+'"]'))throw Error("SVG export lost definition "+id);});
+  if(!parsedExport.querySelector('[fill="url(#acceptance-paint)"]')||!parsedExport.querySelector('[clip-path="url(#acceptance-clip)"]')||!parsedExport.querySelector('[marker-end="url(#acceptance-arrow)"]')||!parsedExport.querySelector('[href="#acceptance-symbol"]'))throw Error("SVG export lost a local definition reference");
+  var svgInput=doc.querySelector("#svg-file"),svgFile=new win.File([exportedSvg],"definitions-roundtrip.svg",{type:"image/svg+xml"});
+  Object.defineProperty(svgInput,"files",{configurable:true,value:[svgFile]});
+  svgInput.dispatchEvent(new win.Event("change",{bubbles:true}));
+  await new Promise(function(resolve){win.setTimeout(resolve,150);});
+  var importedProject=app.getProject(),importedLayer=importedProject.layers[importedProject.layers.length-1];
+  if(!importedLayer||importedLayer.source.type!=="imported-svg")throw Error("SVG import did not create an editable vector layer");
+  var importedTree=importedLayer.tree,importedNodes=[];
+  (function walk(node){importedNodes.push(node);(node.children||[]).forEach(walk);})(importedTree);
+  ["acceptance-paint","acceptance-clip","acceptance-arrow","acceptance-symbol"].forEach(function(id){if(!importedNodes.some(function(n){return n.attrs&&n.attrs.id===id;}))throw Error("SVG import lost nested definition "+id);});
+  var importedPath=importedNodes.find(function(n){return n.tag==="path"&&n.attrs&&n.attrs.fill==="url(#acceptance-paint)";}),importedUse=importedNodes.find(function(n){return n.tag==="use";});
+  if(!importedPath||importedPath.attrs["clip-path"]!=="url(#acceptance-clip)"||importedPath.attrs["marker-end"]!=="url(#acceptance-arrow)"||!importedUse||importedUse.attrs.href!=="#acceptance-symbol")throw Error("SVG import lost local references");
+  var reExport=new win.DOMParser().parseFromString(app.getExportSvg(),"image/svg+xml");
+  if(reExport.querySelector("parsererror")||!reExport.querySelector('[id="acceptance-paint"]')||!reExport.querySelector('[href="#acceptance-symbol"]'))throw Error("imported SVG did not survive a second export");
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: geometry editing; nested group/ungroup; cross-parent rejection; inherited styles; SVG definitions/reference round trip."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
