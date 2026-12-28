@@ -192,7 +192,7 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 
 - [x] Consolidate generator/preset capability discovery into a documented, versioned manifest derived from the live engine registries.
 - [x] Add deterministic fixtures for every shipped generator and preset stage, including seed provenance/repeatability, reorder/bypass behavior and clean SVG/PNG output.
-- [ ] Improve selective regeneration and object-level control without flattening generated vector trees.
+- [ ] Extend selected-object variation into generator-aware subtree regeneration; retain editable tree structure and node identity.\n- [x] Make object-level variation non-accumulative, seed-repeatable and resettable without flattening generated vector trees.
 - [ ] Document unsupported SVG/filter semantics and browser-dependent rasterization behavior.
 
 ### C0.23 — HENKEI adapter compatibility fixtures

@@ -288,6 +288,12 @@
       try{E.objectModel.randomizeNode(layer.tree,selectedNodeId,seed,.65,project.palette);commit("SVG OBJECT RANDOMISED");}
       catch(error){toast("RANDOMISE FAILED: "+error.message);}
     });
+    if(selectedNode.variation){
+      var resetVariation=button("RESET OBJECT VARIATION","quiet-button","Restore the selected node's original transform and palette attributes");
+      resetVariation.disabled=selectedNodeLocked;
+      resetVariation.addEventListener("click",function(){if(E.objectModel.resetNodeVariation(layer.tree,selectedNodeId))commit("OBJECT VARIATION RESET");});
+      actions.appendChild(resetVariation);
+    }
     var duplicate=button("DUPLICATE OBJECT","quiet-button","Create an editable copy beside this object");
     duplicate.disabled=selectedNode===layer.tree||selectedNodeLocked;
     duplicate.addEventListener("click",function(){var copy=E.objectModel.duplicateNode(layer.tree,selectedNodeId);if(!copy){toast("ROOT GROUP CANNOT BE DUPLICATED HERE");return;}selectedNodeId=copy.nodeId;selectedNodeIds=[copy.nodeId];commit("SVG OBJECT DUPLICATED");});
