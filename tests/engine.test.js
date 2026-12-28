@@ -420,6 +420,24 @@ test("scene assembly subtree regeneration retains slot provenance and node ident
   assert.equal(layer.source.type, "scene-assembly");
 });
 
+test("subtree regeneration retains originating parameters and rejects variable topology", () => {
+  const engine = loadEngine();
+  const layer = engine.generate("geometry-field", { width: 900, height: 600, seed: 11, density: 4, complexity: 5, palette: "mineral" });
+  let nextId = 0;
+  engine.walkTree(layer.tree, node => { node.nodeId = node.nodeId || "context-" + (++nextId); });
+  const selectedId = layer.tree.children[0].nodeId;
+  engine.regenerateSubtree(layer, selectedId, { width: 900, height: 600, seed: 12 });
+  assert.equal(layer.source.parameters.density, 4);
+  assert.equal(layer.source.parameters.complexity, 5);
+  assert.equal(layer.source.palette, "mineral");
+  const variable = engine.generate("modular-grid", { width: 900, height: 600, seed: 3, density: 2, complexity: 5 });
+  let variableId = 0;
+  engine.walkTree(variable.tree, node => { node.nodeId = node.nodeId || "variable-" + (++variableId); });
+  const before = JSON.stringify(variable);
+  assert.throws(() => engine.regenerateSubtree(variable, variable.tree.children[0].nodeId, { width: 900, height: 600, seed: 4, density: 10, complexity: 5 }), /sibling structure/);
+  assert.equal(JSON.stringify(variable), before);
+});
+
 test("subtree regeneration rejects unsupported sources and unmappable paths without mutation", () => {
   const engine = loadEngine();
   const imported = { id: "imported", tree: { tag: "g", nodeId: "root", attrs: {}, children: [] }, source: { type: "imported-svg" } };
