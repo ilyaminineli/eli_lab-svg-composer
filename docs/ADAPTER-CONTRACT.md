@@ -71,3 +71,20 @@ The HENKEI integration sequence begins with I0/I1 in [HENKEI's Cross-Project Int
 ## C0.21 geometry contract note
 
 Arc path segments expose editable endpoint, horizontal-radius, vertical-radius and rotation handles. Radius/rotation controls are local path-space controls; edits serialize back to the existing SVG `A` command and do not convert the arc to a path approximation. Path-handle coordinates must be finite. Text bounds remain explicitly conservative estimates and must not be treated as exact font metrics. This is a standalone SVG editing contract; HENKEI adoption must translate supported geometry into its existing ELIHK definition/instance and session contracts, not import this application's tree or project model.
+
+
+## HENKEI contract alignment — inspected main baseline
+
+The integration target is the current HENKEI implementation, not a newly invented vector interchange schema. The following contracts were inspected against HENKEI `main` at `222e819e99f7aecc451743d8d0e82741fdfb4a6f`:
+
+- **Canonical project:** ELIHK project fields `assets[]`, `scenes[]`, `smartObjects[]`, `timeline` and `extensions`. HENKEI's project/session owns persistence and history.
+- **Imported SVG source:** `createAsset({ name, mimeType: "image/svg+xml", data, intrinsic })` creates an asset with `kind: "vector"`, embedded `source` identity and provenance. `sanitizeSvg(source)` removes active elements and unsafe/external references. `createImageLayer(asset, options)` creates an `image` layer with `assetId`; the canonical image-layer renderer embeds the SVG data as an SVG image. This preserves the original SVG asset but does not make its nested path tree native-editable in HENKEI.
+- **Existing editable vector preset:** a project `smartObjects[]` record with `type: "smart-object"`, `version: 1`, `kind: "vector-preset"`, `sourceLibrary: "henkei-presets"`, `rendererId: "henkei-vector-preset"`, `rendererVersion: 1`, `sourcePresetId` and `defaults`. Its placed `vector` layer references `smartObjectId` and `presetId`, with `instanceOverrides` for parameters, palette and editable elements. Resolution is routed through `resolveEditableDefinition(project, instance)`; the current `renderVectorLayer` consumes a flat `elements[]` collection, not SVG Composer's recursive `tree` / `definitions[]` model.
+- **Mutation and history:** edits must produce a next project and commit through the existing project session's `commitProject(next)`; undo/redo remain owned by HENKEI's history/session. An SVG Composer adapter must not write directly into ELIHK or create another persistent store.
+- **Evaluation and delivery:** imported/adapted content must enter HENKEI's canonical project-frame renderer and OUTPUT path. SVG remains explicit interchange; the standalone SVG Composer renderer is not a HENKEI rendering backend.
+
+### Consequence for SVG Composer development
+
+C0.21 is standalone vector-authoring completion. Its recursive SVG tree, arc editing, arbitrary SVG definitions and filter pipeline remain SVG Composer-owned source data. Do not label those structures as HENKEI-native editable objects merely because they can be serialized as SVG. Until HENKEI has a native editable path/tree contract and a matching resolver/renderer, the safe existing HENKEI route for a complete SVG composition is an embedded, sanitized vector asset placed by `assetId`; editability inside HENKEI is then asset-level, not path-node-level. Native preset mapping is limited to the existing `vector-preset` definition/instance contract and the element vocabulary its renderer actually supports.
+
+The future I2 bridge should therefore be implemented as a selective adapter over these existing records and services, with explicit capability/loss reporting. It must extend HENKEI's existing `resolveEditableDefinition`, project session, native scene model and canonical renderer only when the feature is genuinely supported. It must not introduce a parallel `svgDocument`, scene graph, object registry, history stack or renderer.
