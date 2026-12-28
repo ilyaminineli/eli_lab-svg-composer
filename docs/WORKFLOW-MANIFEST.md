@@ -1,0 +1,50 @@
+# SVG Composer workflow manifest
+
+The workflow manifest is the stable discovery surface for built-in generators and preset stages. It is returned by `SVGComposerEngine.getWorkflowManifest()` and is derived from the generator registry and preset-stage definitions already used by the editor. It is not a second registry and must not become a source of execution logic.
+
+## Envelope
+
+- `format`: `ELI-LAB-SVG-COMPOSER-WORKFLOW`
+- `schemaVersion`: `1`
+- `generatorOutput`: `editable-svg-tree`
+- `stageOutput`: `svg-filter`
+
+The manifest is a fresh snapshot. Consumers may inspect or cache it, but mutating a returned object does not mutate engine registrations.
+
+## Generators
+
+Each descriptor contains:
+
+- `id`: stable generator identifier used by `SVGComposerEngine.generate(id, context)`.
+- `name` and `symbol`: presentation metadata.
+- `version`: generator output/parameter contract version; currently defaults to 1.
+- `deterministic`: the same generator version, seed and context produce the same editable tree.
+- `parameters`: supported context fields: `width`, `height`, `seed`, `density`, `complexity`, and `palette`.
+
+Generators return editable SVG node trees, not flattened SVG strings or raster images. The generated layer stores generator provenance, version, seed and the density/complexity parameters used.
+
+## Preset stages
+
+Each descriptor contains:
+
+- `id`, `name`, `category`, and `renderer`.
+- `version`: persisted stage contract version; currently 1.
+- `defaultIntensity` and the clamped `intensityRange` (0–100).
+- `scopeTypes`: `all-layers` or a specific `layer`.
+- `bypass`: whether `enabled: false` excludes the stage from evaluation.
+- `parameters`: currently empty; the shipped renderers are controlled by intensity and stage scope.
+
+The ordered project pipeline is authoritative. Reordering changes effect composition order; bypassing a stage does not delete it or change its identity.
+
+## Versioning policy
+
+- Keep generator and stage IDs stable. Do not reuse an ID for a different creative operation.
+- Increment a generator's `version` when its output grammar or parameter meaning changes in a way that affects saved provenance or reproducibility.
+- Increment a stage's `version` when its persisted behavior or parameter contract changes.
+- Increment `schemaVersion` only when the manifest envelope or descriptor shape changes incompatibly.
+- Add optional descriptor fields compatibly. Do not silently reinterpret existing project data.
+- Unknown generator IDs and stage IDs remain validation errors; consumers should not guess a substitute.
+
+## Rendering boundary
+
+Preset stages are implemented as SVG filter graphs and serialized as SVG. Their visual result is evaluated by the consuming browser's SVG filter implementation. PNG export rasterizes that SVG through the browser's image/canvas pipeline; pixel-level equivalence across browsers, GPU paths, color-management settings and fonts is not guaranteed. This manifest does not claim that every SVG filter primitive or external SVG feature is supported.

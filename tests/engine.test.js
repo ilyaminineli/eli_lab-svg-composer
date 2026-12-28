@@ -337,3 +337,43 @@ test("document-space transform helpers are shared across inspector, keyboard and
   assert.match(app,/function translateNodeDocument\(layer,id,dx,dy\)/);
   assert.match(app,/selectedObjects\(layer\)\.forEach\(function\(node\).*translateNodeDocument\(layer,node\.nodeId,dx,dy\)/);
 });
+
+test("versioned workflow manifest is derived from the registered generators and preset stages",()=>{
+  const engine=loadEngine(),manifest=engine.getWorkflowManifest();
+  assert.equal(manifest.format,"ELI-LAB-SVG-COMPOSER-WORKFLOW");
+  assert.equal(manifest.schemaVersion,1);
+  assert.equal(manifest.generatorOutput,"editable-svg-tree");
+  assert.equal(manifest.stageOutput,"svg-filter");
+  assert.deepEqual(Array.from(manifest.generators,x=>x.id).sort(),Array.from(engine.generators,x=>x.id).sort());
+  assert.deepEqual(Array.from(manifest.presetStages,x=>x.id),Array.from(engine.presets,x=>x.id));
+  assert.equal(new Set(manifest.generators.map(x=>x.id)).size,manifest.generators.length);
+  assert.equal(new Set(manifest.presetStages.map(x=>x.id)).size,manifest.presetStages.length);
+  assert.ok(manifest.generators.every(x=>x.version===1&&x.deterministic&&x.parameters.includes("seed")));
+  assert.ok(manifest.presetStages.every(x=>x.version===1&&x.bypass&&x.intensityRange.min===0&&x.intensityRange.max===100));
+});
+test("workflow manifest returns detached descriptors rather than mutable engine registry objects",()=>{
+  const engine=loadEngine(),first=engine.getWorkflowManifest();
+  first.generators[0].name="MUTATED";first.presetStages[0].renderer="MUTATED";
+  const second=engine.getWorkflowManifest();
+  assert.notEqual(second.generators[0].name,"MUTATED");
+  assert.notEqual(second.presetStages[0].renderer,"MUTATED");
+});
+test("every built-in generator changes its editable output when its seed changes",()=>{
+  const engine=loadEngine();
+  for(const generator of engine.generators){
+    const a=engine.generate(generator.id,{width:1600,height:900,seed:81273,density:7,complexity:8,palette:"mineral"});
+    const b=engine.generate(generator.id,{width:1600,height:900,seed:81274,density:7,complexity:8,palette:"mineral"});
+    assert.notEqual(JSON.stringify(a.tree),JSON.stringify(b.tree),generator.id);
+  }
+});
+test("preset pipeline reordering and bypass preserve authored stage order and stage identities",()=>{
+  const engine=loadEngine();
+  const stack=[engine.createStage("halation"),engine.createStage("print-grain"),engine.createStage("micro-displacement")];
+  const ids=stack.map(x=>x.id);
+  const reordered=[stack[2],stack[0],stack[1]];
+  reordered[1].enabled=false;
+  const evaluated=engine.evaluatePipeline(reordered);
+  assert.deepEqual(Array.from(evaluated,x=>x.type),["micro-displacement","print-grain"]);
+  assert.deepEqual(Array.from(evaluated,x=>x.id),[ids[2],ids[1]]);
+  assert.deepEqual(Array.from(evaluated,x=>x.index),[0,1]);
+});

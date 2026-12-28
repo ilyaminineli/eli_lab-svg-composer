@@ -472,6 +472,21 @@
       return {id:s.id,type:s.type,version:s.version||1,index:index,intensity:Math.max(0,Math.min(100,Number(s.intensity)||0)),parameters:s.parameters||{},scope:s.scope||{type:"all-layers"},renderer:p.renderer};
     });
   }
+  function getWorkflowManifest(){
+    return {
+      format:"ELI-LAB-SVG-COMPOSER-WORKFLOW",
+      schemaVersion:1,
+      generatorOutput:"editable-svg-tree",
+      stageOutput:"svg-filter",
+      generators:Object.keys(generators).sort().map(function(key){
+        var definition=generators[key];
+        return {id:definition.id,name:definition.name,symbol:definition.symbol,version:definition.version||1,deterministic:true,parameters:["width","height","seed","density","complexity","palette"]};
+      }),
+      presetStages:presets.map(function(definition){
+        return {id:definition.id,name:definition.name,category:definition.category,renderer:definition.renderer,version:1,defaultIntensity:definition.intensity,intensityRange:{min:0,max:100},scopeTypes:["all-layers","layer"],bypass:true,parameters:[]};
+      })
+    };
+  }
   function createPrimitiveLayer(type,width,height,paletteId) {
     var w=Math.max(16,Number(width)||1200),h=Math.max(16,Number(height)||1200),p=palettes[paletteId]||palettes.mono;
     var cx=w/2,cy=h/2,size=Math.min(w,h)*.34,attrs={},tag=type,textValue,box={x:cx-size/2,y:cy-size/2,width:size,height:size};
@@ -636,7 +651,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,getWorkflowManifest:getWorkflowManifest,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,walkTree:walkTree,findTreeNode:findTreeNode,render:render
   };
 })(globalThis);
