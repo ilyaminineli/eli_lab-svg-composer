@@ -1,6 +1,6 @@
 # SVG Composer Adapter Contract
 
-Status: foundation contract, C0.16. This document describes the stable boundary offered by the standalone editor; it is not an implementation of the HENKEI adapter.
+Status: adapter inspection and validation, C0.20 (contract 1.1.0). This document describes the stable boundary offered by the standalone editor; it is not an implementation of the HENKEI adapter.
 
 ## Ownership
 
@@ -46,3 +46,16 @@ Supported dispatch commands: `undo`, `redo`, `duplicate`, `delete`, `group`, `un
 ## Export boundary
 
 Both delivery methods serialize the evaluated artboard through a clean export snapshot. Selection overlays, path-editing controls, and editor-only data attributes are excluded. PNG rasterization is browser-backed and remains an explicit output operation; it is not persisted project state.
+
+
+## Contract 1.1.0 — inspection and preflight
+
+The adapter additionally exposes:
+
+- `validateProject(document)`: returns `{ valid, errors }`; does not replace or mutate the active project.
+- `getDocumentInfo()`: returns document identity, dimensions, viewBox, palette and aggregate layer/definition/pipeline counts.
+- `getLayerSummaries()`: returns ordered, detached layer summaries (identity, name, kind, index, visibility, lock and opacity). It does not expose editable tree references.
+
+`dispatch("undo")` and `dispatch("redo")` do not require an active editable layer. `dispatch("nudge", { dx, dy })` requires finite numeric deltas, uses document-space translation and returns `false` when there is no unlocked selected object to change. Other supported command names and ownership rules are unchanged.
+
+Host adapters should treat these inspection results as snapshots, not subscriptions. The host must still route edits through `dispatch` or a future explicitly versioned command surface; it must not mutate returned objects and expect the live editor to change.
