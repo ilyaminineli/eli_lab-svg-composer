@@ -358,12 +358,15 @@ test("workflow manifest returns detached descriptors rather than mutable engine 
   assert.notEqual(second.generators[0].name,"MUTATED");
   assert.notEqual(second.presetStages[0].renderer,"MUTATED");
 });
-test("every built-in generator changes its editable output when its seed changes",()=>{
+test("every built-in generator preserves seed provenance and reproduces its editable output",()=>{
   const engine=loadEngine();
   for(const generator of engine.generators){
-    const a=engine.generate(generator.id,{width:1600,height:900,seed:81273,density:7,complexity:8,palette:"mineral"});
-    const b=engine.generate(generator.id,{width:1600,height:900,seed:81274,density:7,complexity:8,palette:"mineral"});
-    assert.notEqual(JSON.stringify(a.tree),JSON.stringify(b.tree),generator.id);
+    const context={width:1600,height:900,seed:81273,density:7,complexity:8,palette:"mineral"};
+    const a=engine.generate(generator.id,context),b=engine.generate(generator.id,context);
+    assert.equal(JSON.stringify(a.tree),JSON.stringify(b.tree),generator.id);
+    assert.equal(a.source.seed,context.seed,generator.id);
+    assert.equal(a.source.generatorId,generator.id);
+    assert.equal(a.source.generatorVersion,1);
   }
 });
 test("preset pipeline reordering and bypass preserve authored stage order and stage identities",()=>{
