@@ -170,3 +170,31 @@ The Chromium acceptance flow now exercises pointer transforms with undo/redo, ar
 ## Adapter inspection and validation (C0.20)
 
 The standalone adapter contract is version 1.1.0. It exposes read-only document metadata and ordered layer summaries without returning live model references, plus a non-mutating project validation result suitable for host-side preflight. `dispatch("undo"|"redo")` is available independently of object selection. Nudge commands require finite document-space deltas and report `false` when no editable selection can be changed. These additions improve host integration and diagnostics without introducing a HENKEI dependency or changing project ownership.
+
+
+## Continued development milestones
+
+The standalone SVG Composer remains the primary home for vector-authoring development. HENKEI integration is a parallel consumer track, not a reason to stop improving this editor or to move its application shell into HENKEI.
+
+### C0.20 — Geometry and authoring completion
+
+- [ ] Close the remaining documented geometry limitations: improve arc/path editing ergonomics, ensure bounds and transforms remain correct through nested groups, and make text/stroke limitations explicit in the inspector.
+- [ ] Strengthen recursive hierarchy and multi-object operations for nested selections while preserving stable node identity and inherited SVG attributes.
+- [ ] Add focused model and Chromium fixtures for nested transforms, path edits, group operations, defs references and import/export round trips.
+- [ ] Keep all edits undoable and preserve standalone .elisc document compatibility.
+
+### C0.21 — Generator and preset workflow maturity
+
+- [ ] Consolidate generator/preset capability discovery into a documented, versioned manifest.
+- [ ] Add deterministic fixtures for every shipped generator and preset stage, including seed repeatability, reorder/bypass behavior and clean SVG/PNG output.
+- [ ] Improve selective regeneration and object-level control without flattening generated vector trees.
+- [ ] Document unsupported SVG/filter semantics and browser-dependent rasterization behavior.
+
+### C0.22 — HENKEI adapter compatibility fixtures
+
+- [ ] Extend SVGComposerAdapter capability discovery with stable feature identifiers and explicit contract/schema versions.
+- [ ] Publish portable fixtures for nested paths/groups/transforms, definitions/references, seeded generator output and preset-stage descriptors.
+- [ ] Test clean export, identity preservation and explicit unsupported-feature reporting without importing HENKEI code.
+- [ ] Keep this contract backward-compatible where practical; document intentional breaking changes.
+
+**Integration boundary:** HENKEI's I0/I1 audit and contract work may proceed in parallel. Native HENKEI VECTOR adoption is scheduled under I2 in the [HENKEI Cross-Project Integration Roadmap](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/CROSS_PROJECT_INTEGRATION.md). SVG Composer remains independently runnable and owns its editor shell, .elisc workflow, generator/preset engine and local recovery. HENKEI owns ELIHK, its scene graph, command/history and canonical renderer after integration. No direct HENKEI dependency or second HENKEI project store is introduced here.
