@@ -196,7 +196,7 @@
     await new Promise(function(resolve,reject){var started=Date.now();function poll(){if(pngOutput){resolve();return;}if(Date.now()-started>4000){reject(Error("PNG export did not produce a raster blob"));return;}win.setTimeout(poll,25);}poll();});
   }finally{win.URL.createObjectURL=originalCreateObjectURL;win.HTMLAnchorElement.prototype.click=originalAnchorClick;}
   if(!pngOutput||pngOutput.type!=="image/png"||pngOutput.size===0||!(/\.png$/i).test(downloadName))throw Error("PNG export produced an empty or incorrectly named raster result");
-  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: C0.21 geometry/hierarchy/definitions round trips; all generators and preset filters; clean SVG and PNG export."
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: C0.21 geometry/hierarchy/definitions round trips; C0.22 generator-aware subtree regeneration with identity and undo/redo; all generators and preset filters; clean SVG and PNG export."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
