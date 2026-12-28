@@ -96,14 +96,14 @@ This is the model foundation, not a claim that every C0.8 interaction is complet
 The object model is connected to the artboard. Selecting a path exposes document-space anchors and Bézier control handles; dragging a handle edits the path in its own local coordinates through the complete ancestor/layer transform chain. A completed drag is committed as one undoable edit. SVG nodes can also be dragged independently, with the resulting transform stored on the node rather than baked into its geometry.
 
 The inspector provides object-level operations:
-- Randomise a selected object with a seeded transform/style variation.
+- Regenerate a selected subtree from its originating procedural generator or semantic scene slot while retaining the selected node identity and compatible descendant identities.\n- Randomise a selected object with a seeded transform/style variation.
 - Duplicate a nested SVG node while remapping its internal node and SVG IDs.
 - Wrap a selected node in an editable SVG group.
 - Delete a selected node without deleting its containing layer.
 - Duplicate a complete SVG layer.
 - Reroll a generated SVG source while preserving its layer identity and layer-level transform.
 
-Imported SVG trees remain editable through the recursive node inspector and can use the same object operations. Generated SVGs remain editable after rerolling; the generator is not treated as a destructive raster or flattened result.
+Imported SVG trees remain editable through the recursive node inspector and can use the same object operations. Generated SVGs remain editable after rerolling; the generator is not treated as a destructive raster or flattened result. Selective regeneration uses the existing generator registry or Scene Builder family/slot, replaces only the selected subtree and leaves its siblings untouched. Node identity is retained for the selected object and descendants only when their sibling structure remains compatible. Generators whose topology changes at the selected depth are rejected safely rather than mapping identities onto unrelated geometry. Imported SVG layers and non-generated extras do not expose this operation.
 
 Current geometry caveats: path selection bounds use the Bézier control hull rather than analytically solving curve extrema; rendered text metrics and stroke expansion are not yet fully accounted for. The hierarchy is represented recursively in SVG trees, with group wrapping and inherited transforms, but a dedicated expandable hierarchy panel and multi-object group selection remain future work.
 
