@@ -178,9 +178,9 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 
 ### C0.21 — Geometry and authoring completion
 
-- [ ] Close the remaining documented geometry limitations: improve arc/path editing ergonomics, ensure bounds and transforms remain correct through nested groups, and make text/stroke limitations explicit in the inspector.
+- [x] Add direct SVG arc radius and rotation handles alongside existing endpoint/Bézier editing; reject non-finite path-handle coordinates. Bounds remain geometry-aware for arcs, Béziers and nested transforms. Text metrics remain documented as conservative estimates, not exact font geometry.
 - [ ] Strengthen recursive hierarchy and multi-object operations for nested selections while preserving stable node identity and inherited SVG attributes.
-- [ ] Add focused model and Chromium fixtures for nested transforms, path edits, group operations, defs references and import/export round trips.
+- [x] Add focused model fixtures for arc editing and invalid coordinates; retain existing nested-transform, path, group, defs and reference coverage. Browser acceptance expansion remains the next C0.21 task.
 - [ ] Keep all edits undoable and preserve standalone .elisc document compatibility.
 
 ### C0.22 — Generator and preset workflow maturity
