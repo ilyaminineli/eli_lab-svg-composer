@@ -380,3 +380,53 @@ test("preset pipeline reordering and bypass preserve authored stage order and st
   assert.deepEqual(Array.from(evaluated,x=>x.id),[ids[2],ids[1]]);
   assert.deepEqual(Array.from(evaluated,x=>x.index),[0,1]);
 });
+
+test("generator-aware subtree regeneration preserves selected and sibling identity", () => {
+  const engine = loadEngine();
+  const layer = engine.generate("geometry-field", { width: 900, height: 600, seed: 11, density: 4, complexity: 5, palette: "mono" });
+  let nextId = 0;
+  engine.walkTree(layer.tree, node => { node.nodeId = node.nodeId || "generated-" + (++nextId); });
+  const selected = layer.tree.children[0], sibling = layer.tree.children[1];
+  const selectedId = selected.nodeId, siblingSnapshot = JSON.stringify(sibling);
+  const before = JSON.stringify(selected.attrs);
+  const result = engine.regenerateSubtree(layer, selectedId, { width: 900, height: 600, seed: 29, density: 4, complexity: 5, palette: "mineral" });
+  assert.equal(result.node.nodeId, selectedId);
+  assert.notEqual(JSON.stringify(result.node.attrs), before);
+  assert.equal(layer.tree.children[1], sibling);
+  assert.equal(JSON.stringify(sibling), siblingSnapshot);
+  assert.equal(layer.source.seed, 29);
+  assert.equal(layer.source.generatorId, "geometry-field");
+  assert.ok(layer.tree.children.every(node => node.tag && Array.isArray(node.children)));
+});
+
+test("scene assembly subtree regeneration retains slot provenance and node identity", () => {
+  const engine = loadEngine();
+  const scene = engine.generateScene("station-crossing", { width: 1200, height: 800, seed: 7, density: 4, complexity: 5, palette: "paper" });
+  const layer = scene.layers.find(item => item.source.slotId === "train");
+  let nextId = 0;
+  engine.walkTree(layer.tree, node => { node.nodeId = node.nodeId || "scene-" + (++nextId); });
+  const selected = layer.tree.children[0], sibling = layer.tree.children[1];
+  const selectedId = selected.nodeId;
+  const recipe = engine.createSceneRecipe(scene);
+  const restored = engine.restoreSceneFromRecipe(recipe).layers.find(item => item.source.slotId === "train");
+  assert.equal(restored.source.family, "station-crossing");
+  assert.equal(restored.source.seed, 7);
+  const result = engine.regenerateSubtree(layer, selectedId, { width: 1200, height: 800, seed: 18, density: 4, complexity: 5, palette: "paper", sceneFamily: "station-crossing" });
+  assert.equal(result.node.nodeId, selectedId);
+  assert.equal(layer.tree.children[1], sibling);
+  assert.equal(layer.source.slotId, "train");
+  assert.equal(layer.source.family, "station-crossing");
+  assert.equal(layer.source.seed, 18);
+  assert.equal(layer.source.type, "scene-assembly");
+});
+
+test("subtree regeneration rejects unsupported sources and unmappable paths without mutation", () => {
+  const engine = loadEngine();
+  const imported = { id: "imported", tree: { tag: "g", nodeId: "root", attrs: {}, children: [] }, source: { type: "imported-svg" } };
+  const before = JSON.stringify(imported);
+  assert.throws(() => engine.regenerateSubtree(imported, "root", { seed: 2 }), /no supported generator source/);
+  assert.equal(JSON.stringify(imported), before);
+  const generated = engine.generate("modular-grid", { width: 600, height: 400, seed: 2 });
+  generated.tree.nodeId = "grid-root";
+  assert.throws(() => engine.regenerateSubtree(generated, "missing-node", { width: 600, height: 400, seed: 3 }), /no longer in the generated tree/);
+});
