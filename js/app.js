@@ -282,6 +282,24 @@
     var flipX=button("FLIP HORIZONTAL","quiet-button","Reflect selected object around its own centre"),flipY=button("FLIP VERTICAL","quiet-button","Reflect selected object around its own centre");flipX.disabled=selectedNodeLocked;flipY.disabled=selectedNodeLocked;
     function flipObject(axis){var bounds=nodeDocumentBounds(layer,selectedNodeId);if(!bounds)return;var sx=axis==="x"?-1:1,sy=axis==="y"?-1:1,cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2,OM=E.objectModel,parent=OM.multiply(layerMatrix(layer),OM.parentWorldMatrix(layer.tree,selectedNodeId)),delta=OM.multiply(OM.matrix(1,0,0,1,cx,cy),OM.multiply(OM.matrix(sx,0,0,sy,0,0),OM.matrix(1,0,0,1,-cx,-cy))),next=OM.multiply(OM.inverse(parent),OM.multiply(delta,OM.multiply(parent,OM.nodeMatrix(selectedNode))));selectedNode.attrs.transform=matrixText(next);commit(axis==="x"?"OBJECT FLIPPED HORIZONTALLY":"OBJECT FLIPPED VERTICALLY");}
     flipX.addEventListener("click",function(){flipObject("x");});flipY.addEventListener("click",function(){flipObject("y");});nodeState.append(flipX,flipY);actions.appendChild(nodeState);
+    var generatedSource=layer.source&&(layer.source.generatorId||(layer.source.slotId&&project.sceneRecipe&&project.sceneRecipe.family));
+    if(generatedSource){
+      var regenerate=button("REGENERATE GENERATED SUBTREE","quiet-button","Replace this object's generated geometry while retaining its identity and editable SVG structure");
+      regenerate.disabled=selectedNodeLocked||layer.locked;
+      regenerate.addEventListener("click",function(){
+        var seed=((Number(project.seed)||1)+7919)>>>0;
+        try{
+          E.regenerateSubtree(layer,selectedNodeId,{width:project.document.width,height:project.document.height,seed:seed,
+            density:Number($("#density-input").value),complexity:Number($("#complexity-input").value),palette:project.palette,
+            sceneFamily:project.sceneRecipe&&project.sceneRecipe.family});
+          project.seed=seed;
+          if(project.sceneRecipe){project.sceneRecipe.seed=seed;project.sceneRecipe.parameters={density:Number($("#density-input").value),complexity:Number($("#complexity-input").value)};}
+          $("#seed-input").value=seed;
+          commit("GENERATED SUBTREE REGENERATED");
+        }catch(error){toast("REGENERATION UNAVAILABLE: "+error.message);}
+      });
+      actions.appendChild(regenerate);
+    }
     var randomize=button("RANDOMISE OBJECT","quiet-button","Apply a seeded variation to the selected SVG object");randomize.disabled=selectedNodeLocked;
     randomize.addEventListener("click",function(){
       var seed=(Number(project.seed)||1)+1;project.seed=seed;
