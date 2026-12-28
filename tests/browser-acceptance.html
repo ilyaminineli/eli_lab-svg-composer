@@ -154,6 +154,27 @@
   var reExport=new win.DOMParser().parseFromString(app.getExportSvg(),"image/svg+xml");
   if(reExport.querySelector("parsererror")||!reExport.querySelector('[id="acceptance-paint"]')||!reExport.querySelector('[href="#acceptance-symbol"]'))throw Error("imported SVG did not survive a second export");
 
+  var regenEngine=win.SVGComposerEngine,regenProject=regenEngine.createProject();
+  regenProject.document.width=900;regenProject.document.height=600;regenProject.document.viewBox=[0,0,900,600];regenProject.seed=41;
+  var regenLayer=regenEngine.generate("geometry-field",{width:900,height:600,seed:41,density:4,complexity:5,palette:"mono"}),regenNodeCounter=0;
+  regenEngine.walkTree(regenLayer.tree,function(item){item.nodeId=item.nodeId||"browser-regeneration-"+(++regenNodeCounter);});
+  regenProject.layers=[regenLayer];app.openProject(regenProject);svg=doc.querySelector("#artboard");
+  var regenTarget=regenLayer.tree.children[0],regenSibling=regenLayer.tree.children[1],regenTargetId=regenTarget.nodeId,regenSiblingBefore=JSON.stringify(regenSibling),regenAttrsBefore=JSON.stringify(regenTarget.attrs);
+  var regenElement=svg.querySelector('[data-node-id="'+regenTargetId+'"]');
+  if(!regenElement)throw Error("generated subtree fixture did not render");
+  regenElement.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  var regenButton=Array.from(doc.querySelectorAll("#inspector-content button")).find(function(button){return button.textContent.includes("REGENERATE GENERATED SUBTREE");});
+  if(!regenButton)throw Error("generated subtree regeneration action was not exposed for a generator-backed node");
+  regenButton.click();
+  var regenAfter=app.getProject(),regenAfterLayer=regenAfter.layers[0],regenAfterNode=find(regenAfterLayer.tree,regenTargetId);
+  if(!regenAfterNode||JSON.stringify(regenAfterNode.attrs)===regenAttrsBefore)throw Error("selected generated subtree geometry did not regenerate");
+  if(JSON.stringify(regenAfterLayer.tree.children[1])!==regenSiblingBefore)throw Error("selective regeneration changed an unrelated sibling");
+  if(regenAfterLayer.id!==regenLayer.id||regenAfterNode.nodeId!==regenTargetId)throw Error("selective regeneration lost layer or selected-node identity");
+  app.undo();
+  if(JSON.stringify(find(app.getProject().layers[0].tree,regenTargetId).attrs)!==regenAttrsBefore)throw Error("subtree regeneration was not undoable");
+  app.redo();
+  if(JSON.stringify(find(app.getProject().layers[0].tree,regenTargetId).attrs)===regenAttrsBefore)throw Error("subtree regeneration was not redoable");
+
   var workflowEngine=win.SVGComposerEngine,renderProject=workflowEngine.createProject();
   renderProject.document.width=640;renderProject.document.height=360;renderProject.document.viewBox=[0,0,640,360];
   renderProject.layers=workflowEngine.generators.map(function(generator){return workflowEngine.generate(generator.id,{width:640,height:360,seed:81273,density:3,complexity:4,palette:"mineral"});});
