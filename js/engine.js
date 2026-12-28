@@ -411,11 +411,9 @@
     if(!previous||!next)return next;
     if(previous.nodeId)next.nodeId=previous.nodeId;
     ["locked","visible","name"].forEach(function(key){if(Object.prototype.hasOwnProperty.call(previous,key))next[key]=previous[key];});
-    if(Array.isArray(previous.children)&&Array.isArray(next.children)){
-      next.children.forEach(function(child,index){
-        var oldChild=previous.children[index];
-        if(oldChild&&oldChild.tag===child.tag)transferNodeIdentity(oldChild,child,false);
-      });
+    if(Array.isArray(previous.children)&&Array.isArray(next.children)&&previous.children.length===next.children.length&&
+      previous.children.every(function(child,index){return child.tag===next.children[index].tag;})){
+      next.children.forEach(function(child,index){transferNodeIdentity(previous.children[index],child,false);});
     }
     return next;
   }
@@ -436,6 +434,16 @@
     }
     var oldPath=treePathToNode(layer.tree,nodeId);
     if(!oldPath)throw new Error("Selected object is no longer in the generated tree.");
+    var oldParent=layer.tree,freshParent=generatedLayer.tree;
+    for(var pathIndex=0;pathIndex<oldPath.length;pathIndex++){
+      if(!oldParent||!freshParent||!Array.isArray(oldParent.children)||!Array.isArray(freshParent.children)||
+        oldParent.children.length!==freshParent.children.length||
+        !oldParent.children.every(function(child,index){return child.tag===freshParent.children[index].tag;})){
+        throw new Error("This generator changed sibling structure; selective regeneration is not safe at this object depth.");
+      }
+      oldParent=oldParent.children[oldPath[pathIndex]];
+      freshParent=freshParent.children[oldPath[pathIndex]];
+    }
     var oldNode=nodeAtPath(layer.tree,oldPath),freshNode=nodeAtPath(generatedLayer.tree,oldPath);
     if(!oldNode||!freshNode)throw new Error("This generator cannot map the selected subtree at its current structure.");
     transferNodeIdentity(oldNode,freshNode,true);
