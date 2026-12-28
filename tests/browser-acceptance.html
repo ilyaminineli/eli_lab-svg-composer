@@ -89,7 +89,7 @@
   hierarchyProject.layers.push({id:hierarchyLayerId,name:"Nested hierarchy acceptance",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:0,y:0,width:120,height:120},tree:nestedTree,source:{type:"browser-nested-hierarchy"}});
   app.openProject(hierarchyProject);svg=doc.querySelector("#artboard");
   var OM=win.SVGComposerEngine.objectModel,arcBounds=OM.nodeWorldBounds(nestedTree,"nested-arc");
-  if(Math.abs(arcBounds.x-25)>1e-7||Math.abs(arcBounds.y-15)>1e-7||Math.abs(arcBounds.width-10)>1e-7||Math.abs(arcBounds.height-80)>1e-7)throw Error("nested arc bounds did not compose parent, group and local transforms: "+JSON.stringify(arcBounds));
+  if(Math.abs(arcBounds.x-24)>1e-7||Math.abs(arcBounds.y-13)>1e-7||Math.abs(arcBounds.width-12)>1e-7||Math.abs(arcBounds.height-84)>1e-7)throw Error("nested arc bounds did not compose parent, group, local transforms and stroke expansion: "+JSON.stringify(arcBounds));
   var first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]'),second=svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]');
   if(!first||!second)throw Error("nested hierarchy fixture did not render");
   first.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
