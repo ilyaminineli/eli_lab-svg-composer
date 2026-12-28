@@ -165,9 +165,11 @@
   regenElement.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
   var regenButton=Array.from(doc.querySelectorAll("#inspector-content button")).find(function(button){return button.textContent.includes("REGENERATE GENERATED SUBTREE");});
   if(!regenButton)throw Error("generated subtree regeneration action was not exposed for a generator-backed node");
+  if(regenButton.disabled)throw Error("generated subtree regeneration action was unexpectedly disabled");
+  var regenSelectionBefore=win.SVGComposerAdapter.getSelection();
   regenButton.click();
   var regenAfter=app.getProject(),regenAfterLayer=regenAfter.layers[0],regenAfterNode=find(regenAfterLayer.tree,regenTargetId);
-  if(!regenAfterNode||JSON.stringify(regenAfterNode.attrs)===regenAttrsBefore)throw Error("selected generated subtree geometry did not regenerate");
+  if(!regenAfterNode||JSON.stringify(regenAfterNode.attrs)===regenAttrsBefore)throw Error("selected generated subtree geometry did not regenerate; toast="+doc.querySelector("#toast").textContent+"; selection="+JSON.stringify(regenSelectionBefore)+"; seed="+regenAfter.seed+"; attrs="+JSON.stringify(regenAfterNode&&regenAfterNode.attrs));
   if(JSON.stringify(regenAfterLayer.tree.children[1])!==regenSiblingBefore)throw Error("selective regeneration changed an unrelated sibling");
   if(regenAfterLayer.id!==regenLayer.id||regenAfterNode.nodeId!==regenTargetId)throw Error("selective regeneration lost layer or selected-node identity");
   app.undo();
