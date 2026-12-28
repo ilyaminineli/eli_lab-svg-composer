@@ -393,6 +393,72 @@
     var scene=builders[family](c);scene.seed=c.seed;scene.palette=source.palette&&palettes[source.palette]?source.palette:"mono";
     scene.parameters={density:c.density,complexity:c.complexity};return applySceneGrammar(scene);
   }
+  function treePathToNode(tree,nodeId){
+    var path=null;
+    function visit(current,parts){
+      if(!current||path)return;
+      if(current.nodeId===nodeId){path=parts;return;}
+      (current.children||[]).forEach(function(child,index){visit(child,parts.concat(index));});
+    }
+    visit(tree,[]);return path;
+  }
+  function nodeAtPath(tree,path){
+    var current=tree;
+    for(var i=0;i<path.length;i++){if(!current||!Array.isArray(current.children))return null;current=current.children[path[i]];}
+    return current||null;
+  }
+  function transferNodeIdentity(previous,next,isRoot){
+    if(!previous||!next)return next;
+    if(previous.nodeId)next.nodeId=previous.nodeId;
+    ["locked","visible","name"].forEach(function(key){if(Object.prototype.hasOwnProperty.call(previous,key))next[key]=previous[key];});
+    if(Array.isArray(previous.children)&&Array.isArray(next.children)){
+      next.children.forEach(function(child,index){
+        var oldChild=previous.children[index];
+        if(oldChild&&oldChild.tag===child.tag)transferNodeIdentity(oldChild,child,false);
+      });
+    }
+    return next;
+  }
+  function regenerateSubtree(layer,nodeId,options){
+    options=options||{};
+    if(!layer||!layer.tree||!nodeId)throw new Error("A generated layer and selected node are required.");
+    if(layer.locked)throw new Error("Cannot regenerate a locked layer.");
+    var source=layer.source||{},family=source.family||options.sceneFamily,generatedLayer=null;
+    var raw={width:options.width,height:options.height,seed:options.seed,density:options.density,complexity:options.complexity,palette:options.palette};
+    if(source.type==="generator"&&source.generatorId){
+      generatedLayer=generate(source.generatorId,raw);
+    }else if(source.slotId&&family){
+      var scene=generateScene(family,raw);
+      generatedLayer=scene.layers.find(function(candidate){return candidate.source&&candidate.source.slotId===source.slotId;})||null;
+      if(!generatedLayer)throw new Error("The scene generator does not produce this semantic slot.");
+    }else{
+      throw new Error("This object has no supported generator source.");
+    }
+    var oldPath=treePathToNode(layer.tree,nodeId);
+    if(!oldPath)throw new Error("Selected object is no longer in the generated tree.");
+    var oldNode=nodeAtPath(layer.tree,oldPath),freshNode=nodeAtPath(generatedLayer.tree,oldPath);
+    if(!oldNode||!freshNode)throw new Error("This generator cannot map the selected subtree at its current structure.");
+    transferNodeIdentity(oldNode,freshNode,true);
+    if(oldPath.length===0){
+      layer.tree=freshNode;
+    }else{
+      var parent=nodeAtPath(layer.tree,oldPath.slice(0,-1));
+      if(!parent||!Array.isArray(parent.children))throw new Error("Generated subtree parent is unavailable.");
+      parent.children[oldPath[oldPath.length-1]]=freshNode;
+    }
+    if(oldPath.length===0){
+      layer.bounds=clone(generatedLayer.bounds);
+      if(generatedLayer.name)layer.name=layer.name||generatedLayer.name;
+    }
+    layer.source=clone(generatedLayer.source);
+    if(source.slotId){
+      layer.source.type="scene-assembly";
+      layer.source.slotId=source.slotId;
+      layer.source.editable=true;
+      if(source.recipeId)layer.source.recipeId=source.recipeId;
+    }
+    return {layer:layer,node:freshNode,nodeId:freshNode.nodeId,path:oldPath,seed:layer.source.seed};
+  }
   function validateSceneRecipe(recipe){
     if(!recipe||recipe.format!=="ELI-LAB-SCENE-RECIPE"||recipe.formatVersion!==1||recipe.schemaVersion!==1)throw new Error("Unsupported scene recipe format.");
     if(!sceneFamilies.some(function(f){return f.id===recipe.family;}))throw new Error("Unknown scene recipe family.");
@@ -422,7 +488,7 @@
       family:scene.family,seed:scene.seed||1,name:scene.name,document:{width:scene.width,height:scene.height},
       generatorId:"scene-builder/"+scene.family,generatorVersion:1,palette:scene.palette||"mono",
       parameters:clone(scene.parameters||{}),grammar:clone(scene.grammar||null),slots:clone(scene.slots),assemblies:semanticLayers.map(function(layer){
-        return {slotId:layer.source.slotId,layerId:layer.id,name:layer.name,tree:clone(layer.tree),bounds:clone(layer.bounds),transform:clone(layer.transform),visible:layer.visible!==false};
+        return {slotId:layer.source.slotId,layerId:layer.id,name:layer.name,tree:clone(layer.tree),bounds:clone(layer.bounds),transform:clone(layer.transform),visible:layer.visible!==false,source:clone(layer.source||{})};
       }),extras:clone(extraLayers),source:"svg-composer-scene-builder"};
     validateSceneRecipe(recipe);return recipe;
   }
@@ -431,7 +497,7 @@
     var layers=recipe.assemblies.map(function(assembly){
       return {id:assembly.layerId||id("layer"),name:assembly.name,kind:"vector",visible:assembly.visible!==false,locked:false,opacity:1,
         transform:clone(assembly.transform||{x:0,y:0,rotation:0,scaleX:1,scaleY:1}),bounds:clone(assembly.bounds),tree:clone(assembly.tree),
-        source:{type:"scene-assembly",slotId:assembly.slotId,editable:true,recipeId:recipe.id}};
+        source:Object.assign({type:"scene-assembly",slotId:assembly.slotId,editable:true,recipeId:recipe.id},clone(assembly.source||{}))};
     });
     layers=layers.concat(clone(recipe.extras||[]));
     return {name:recipe.name,family:recipe.family,width:recipe.document.width,height:recipe.document.height,seed:recipe.seed,palette:recipe.palette||"mono",
@@ -651,7 +717,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,getWorkflowManifest:getWorkflowManifest,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,regenerateSubtree:regenerateSubtree,getWorkflowManifest:getWorkflowManifest,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,walkTree:walkTree,findTreeNode:findTreeNode,render:render
   };
 })(globalThis);
