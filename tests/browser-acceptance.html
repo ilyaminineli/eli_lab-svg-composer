@@ -63,6 +63,10 @@
   svg.dispatchEvent(new win.PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:2,button:0,buttons:0,clientX:x+35,clientY:y+20}));
   var lockedAfter=app.getProject(),lockedNode=find(lockedAfter.layers.find(function(l){return l.id===layerId;}).tree,nodeId);
   if(!lockedNode||(lockedNode.attrs.transform||"")!==lockedBefore)throw Error("locked ancestor allowed a child transform");
+  if(win.SVGComposerAdapter.dispatch("nudge",{dx:1,dy:1})!==false)throw Error("adapter nudge without selection should be a no-op");
+  win.SVGComposerAdapter.dispatch("undo");
+  var invalidNudge=false;try{win.SVGComposerAdapter.dispatch("nudge",{dx:Infinity,dy:0});}catch(error){invalidNudge=/finite/.test(error.message);}
+  if(!invalidNudge)throw Error("adapter accepted a non-finite nudge delta");
   clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag and undo/redo; keyboard nudge/duplicate/delete; adapter/template contract; clean export; inherited object lock."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
