@@ -391,7 +391,9 @@
     var source=raw||{},c=context(source),builders={"station-crossing":buildStationScene,"street-corner":buildStreetScene,"interior-room":buildInteriorScene,"landscape":buildLandscapeScene,"editorial-environment":buildEditorialScene};
     if(!builders[family])throw new Error("Unknown scene family: "+family);
     var scene=builders[family](c);scene.seed=c.seed;scene.palette=source.palette&&palettes[source.palette]?source.palette:"mono";
-    scene.parameters={density:c.density,complexity:c.complexity};return applySceneGrammar(scene);
+    scene.parameters={density:c.density,complexity:c.complexity};
+    scene.layers.forEach(function(layer){layer.source=Object.assign({},layer.source,{family:family,generatorId:"scene-builder/"+family,generatorVersion:1,seed:c.seed,palette:scene.palette,parameters:clone(scene.parameters)});});
+    return applySceneGrammar(scene);
   }
   function treePathToNode(tree,nodeId){
     var path=null;
