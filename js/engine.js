@@ -33,7 +33,7 @@
     if (!definition) throw new Error("Unknown generator: " + type);
     var result = definition.generate(context(raw));
     if (!result || !result.tree || !result.bounds) throw new Error("Invalid generator result.");
-    result.source = { type: "generator", generatorId: type, generatorVersion: definition.version || 1, seed: Number(raw && raw.seed) || 1, parameters: { density: Number(raw && raw.density) || 5, complexity: Number(raw && raw.complexity) || 6 } };
+    result.source = { type: "generator", generatorId: type, generatorVersion: definition.version || 1, seed: Number(raw && raw.seed) || 1, width: context(raw).width, height: context(raw).height, palette: raw && palettes[raw.palette] ? raw.palette : "mono", parameters: { density: Number(raw && raw.density) || 5, complexity: Number(raw && raw.complexity) || 6 } };
     result.layer = {
       id: id("layer"), name: result.name, kind: "vector", visible: true, locked: false, opacity: 1,
       transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
@@ -392,7 +392,7 @@
     if(!builders[family])throw new Error("Unknown scene family: "+family);
     var scene=builders[family](c);scene.seed=c.seed;scene.palette=source.palette&&palettes[source.palette]?source.palette:"mono";
     scene.parameters={density:c.density,complexity:c.complexity};
-    scene.layers.forEach(function(layer){layer.source=Object.assign({},layer.source,{family:family,generatorId:"scene-builder/"+family,generatorVersion:1,seed:c.seed,palette:scene.palette,parameters:clone(scene.parameters)});});
+    scene.layers.forEach(function(layer){layer.source=Object.assign({},layer.source,{family:family,generatorId:"scene-builder/"+family,generatorVersion:1,seed:c.seed,width:c.width,height:c.height,palette:scene.palette,parameters:clone(scene.parameters)});});
     return applySceneGrammar(scene);
   }
   function treePathToNode(tree,nodeId){
@@ -423,8 +423,11 @@
     options=options||{};
     if(!layer||!layer.tree||!nodeId)throw new Error("A generated layer and selected node are required.");
     if(layer.locked)throw new Error("Cannot regenerate a locked layer.");
-    var source=layer.source||{},family=source.family||options.sceneFamily,generatedLayer=null;
-    var raw={width:options.width,height:options.height,seed:options.seed,density:options.density,complexity:options.complexity,palette:options.palette};
+    var source=layer.source||{},family=source.family||options.sceneFamily,generatedLayer=null,sourceParameters=source.parameters||{};
+    var raw={width:options.width||source.width,height:options.height||source.height,seed:options.seed,
+      density:options.density===undefined?sourceParameters.density:options.density,
+      complexity:options.complexity===undefined?sourceParameters.complexity:options.complexity,
+      palette:options.palette||source.palette};
     if(source.type==="generator"&&source.generatorId){
       generatedLayer=generate(source.generatorId,raw);
     }else if(source.slotId&&family){
