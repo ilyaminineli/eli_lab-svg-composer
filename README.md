@@ -182,8 +182,10 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 - [x] Expose all seven arc parameters in the inspector and explicitly label text bounds as conservative estimates rather than exact font metrics.
 - [x] Add model coverage for arc controls, path coordinate validation, Bézier handles, nested transforms, group operations and definition references.
 - [x] Add Chromium coverage for arc handle rendering, direct manipulation, undo/redo and inspector parameter access.
-- [ ] Expand browser fixtures for nested transformed arc/path bounds, nested group operations, defs references and import/export round trips.
-- [ ] Strengthen recursive hierarchy and multi-object operations for nested selections while preserving stable node identity and inherited SVG attributes.
+- [x] Expand browser fixtures for nested transformed arc bounds and nested sibling grouping with undo/redo; verify stable child identities and inherited transforms.
+- [ ] Expand browser fixtures for defs references and SVG import/export round trips.
+- [x] Strengthen recursive hierarchy and multi-object operations for nested sibling selections; preserve child identity and parent transforms, and reject mutation through locked ancestors.
+- [ ] Complete browser fixtures for nested group unwrapping, cross-parent selection rejection and inherited presentation attributes.
 - [x] Preserve standalone .elisc compatibility and keep geometry edits undoable.
 
 ### C0.22 — Generator and preset workflow maturity

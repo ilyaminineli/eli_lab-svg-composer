@@ -85,6 +85,26 @@
   app.redo();
   if(app.getProject().layers.find(function(l){return l.id===arcLayerId;}).tree.children[0].attrs.d===arcD)throw Error("arc handle edit was not redoable");
 
+  var hierarchyProject=app.getProject(),hierarchyLayerId="browser-nested-hierarchy",hierarchyIds=["nested-rect-a","nested-rect-b"],nestedTree={tag:"g",nodeId:"nested-root",attrs:{},children:[{tag:"g",nodeId:"nested-parent",attrs:{transform:"translate(25 15)"},children:[{tag:"g",nodeId:"nested-group",attrs:{transform:"rotate(90)"},children:[{tag:"rect",nodeId:hierarchyIds[0],attrs:{x:0,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"rect",nodeId:hierarchyIds[1],attrs:{x:30,y:0,width:20,height:12,fill:"#fff"},children:[]},{tag:"path",nodeId:"nested-arc",attrs:{transform:"scale(2 1)",d:"M0 0 A20 10 0 0 1 40 0",fill:"none",stroke:"#fff","stroke-width":2},children:[]}]}]}]};
+  hierarchyProject.layers.push({id:hierarchyLayerId,name:"Nested hierarchy acceptance",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:0,y:0,width:120,height:120},tree:nestedTree,source:{type:"browser-nested-hierarchy"}});
+  app.openProject(hierarchyProject);svg=doc.querySelector("#artboard");
+  var OM=win.SVGComposerEngine.objectModel,arcBounds=OM.nodeWorldBounds(nestedTree,"nested-arc");
+  if(Math.abs(arcBounds.x-25)>1e-7||Math.abs(arcBounds.y-15)>1e-7||Math.abs(arcBounds.width-10)>1e-7||Math.abs(arcBounds.height-80)>1e-7)throw Error("nested arc bounds did not compose parent, group and local transforms: "+JSON.stringify(arcBounds));
+  var first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]'),second=svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]');
+  if(!first||!second)throw Error("nested hierarchy fixture did not render");
+  first.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  second.dispatchEvent(new win.MouseEvent("click",{bubbles:true,shiftKey:true}));
+  if(win.SVGComposerAdapter.getSelection().nodeIds.length!==2)throw Error("nested sibling multi-selection was not retained");
+  win.SVGComposerAdapter.dispatch("group");
+  var groupedProject=app.getProject(),groupedLayer=groupedProject.layers.find(function(l){return l.id===hierarchyLayerId;}),nestedParent=groupedLayer.tree.children[0],nestedGroup=nestedParent.children[0],createdGroup=nestedGroup.children[0];
+  if(nestedGroup.attrs.transform!=="rotate(90)"||createdGroup.tag!=="g"||createdGroup.children.map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested grouping lost parent transform or child identity");
+  app.undo();
+  var ungroupedLayer=app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;});
+  if(ungroupedLayer.tree.children[0].children[0].children.slice(0,2).map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested group operation was not undoable");
+  app.redo();
+  var regroupedLayer=app.getProject().layers.find(function(l){return l.id===hierarchyLayerId;});
+  if(regroupedLayer.tree.children[0].children[0].children[0].children.map(function(n){return n.nodeId;}).join(",")!==hierarchyIds.join(","))throw Error("nested group operation was not redoable");
+
   clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag and undo/redo; keyboard nudge/duplicate/delete; adapter/template contract; clean export; inherited object lock."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
