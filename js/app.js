@@ -230,6 +230,7 @@
       field.addEventListener("change",function(){selectedNode.attrs[key]=field.value;commit("SVG NODE UPDATED");});
       wrapper.appendChild(field);shape.appendChild(wrapper);
     });
+    if(selectedNode.tag==="text")shape.appendChild(text("p","empty-state","Text bounds use conservative character-width estimates; actual glyph metrics depend on the browser and font."));
     if(selectedNode.text!==undefined){
       var content=text("label","","TEXT CONTENT"),area=document.createElement("textarea");area.value=selectedNode.text;area.disabled=selectedNodeLocked;
       area.addEventListener("change",function(){selectedNode.text=area.value;commit("TEXT NODE UPDATED");});
@@ -238,26 +239,36 @@
     if(selectedNode.tag==="path"){
       var pathPanel=section("PATH POINTS");pathPanel.appendChild(text("h3","","PATH GEOMETRY"));
       var tokens=(selectedNode.attrs.d||"").match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/ig)||[];
-      var arity={M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0},command="",cursor=0,pairIndex=0,editable=[];
+      var arity={M:2,L:2,T:2,H:1,V:1,C:6,S:4,Q:4,A:7,Z:0},command="",cursor=0,pairIndex=0,editable=[],arcEntries=[];
       while(cursor<tokens.length){
         if(/^[a-z]$/i.test(tokens[cursor])){command=tokens[cursor].toUpperCase();cursor++;if(command==="Z")continue;}
         var count=arity[command];if(count===undefined||count===0)break;
         if(cursor+count>tokens.length)break;
         var startIndex=cursor,values=tokens.slice(cursor,cursor+count);
-        if(command==="A"){cursor+=count;continue;}
+        if(command==="A"){arcEntries.push({startIndex:startIndex,label:"A / "+(pairIndex+1)});cursor+=count;pairIndex++;continue;}
         for(var vi=0;vi<count;vi+=2){
           if(vi+1<count)editable.push({xIndex:startIndex+vi,yIndex:startIndex+vi+1,label:command+" / "+(pairIndex+1)});
         }
         cursor+=count;pairIndex++;
         if(command==="M")command="L";
       }
-      if(editable.length){
+      if(editable.length||arcEntries.length){
         editable.forEach(function(point,index){
           var row=section("PATH POINT"),label=text("span","path-point-label",point.label);
           var x=input(tokens[point.xIndex],"number"),y=input(tokens[point.yIndex],"number");x.step="any";y.step="any";x.disabled=selectedNodeLocked;y.disabled=selectedNodeLocked;
           function updatePoint(){tokens[point.xIndex]=x.value;tokens[point.yIndex]=y.value;selectedNode.attrs.d=tokens.join(" ");commit("PATH POINT UPDATED");}
           x.addEventListener("change",updatePoint);y.addEventListener("change",updatePoint);
           row.append(label,text("label","","X"),x,text("label","","Y"),y);pathPanel.appendChild(row);
+        });
+        arcEntries.forEach(function(arc){
+          var row=section("ARC PARAMETERS");row.appendChild(text("span","path-point-label",arc.label+" / radii · rotation · flags · endpoint"));
+          [["RX",0],["RY",1],["ROTATION",2],["LARGE ARC",3],["SWEEP",4],["END X",5],["END Y",6]].forEach(function(fieldSpec){
+            var index=arc.startIndex+fieldSpec[1],field=input(tokens[index],"number");field.step=fieldSpec[1]===3||fieldSpec[1]===4?"1":"any";field.disabled=selectedNodeLocked;
+            if(fieldSpec[1]===3||fieldSpec[1]===4){field.min="0";field.max="1";}
+            field.addEventListener("change",function(){var value=Number(field.value);if(!Number.isFinite(value)){field.value=tokens[index];return;}if((fieldSpec[1]===3||fieldSpec[1]===4)&&value!==0&&value!==1){field.value=tokens[index];return;}tokens[index]=String(value);selectedNode.attrs.d=tokens.join(" ");commit("ARC PARAMETER UPDATED");});
+            row.append(text("label","",fieldSpec[0]),field);
+          });
+          pathPanel.appendChild(row);
         });
       }else pathPanel.appendChild(text("p","empty-state","This path command set has no supported coordinate pairs. Edit its path data above."));
       shape.appendChild(pathPanel);
