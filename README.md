@@ -96,7 +96,8 @@ This is the model foundation, not a claim that every C0.8 interaction is complet
 The object model is connected to the artboard. Selecting a path exposes document-space anchors and Bézier control handles; dragging a handle edits the path in its own local coordinates through the complete ancestor/layer transform chain. A completed drag is committed as one undoable edit. SVG nodes can also be dragged independently, with the resulting transform stored on the node rather than baked into its geometry.
 
 The inspector provides object-level operations:
-- Regenerate a selected subtree from its originating procedural generator or semantic scene slot while retaining the selected node identity and compatible descendant identities.\n- Randomise a selected object with a seeded transform/style variation.
+- Regenerate a selected subtree from its originating procedural generator or semantic scene slot while retaining the selected node identity and compatible descendant identities.
+- Randomise a selected object with a seeded transform/style variation.
 - Duplicate a nested SVG node while remapping its internal node and SVG IDs.
 - Wrap a selected node in an editable SVG group.
 - Delete a selected node without deleting its containing layer.
@@ -192,7 +193,8 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 
 - [x] Consolidate generator/preset capability discovery into a documented, versioned manifest derived from the live engine registries.
 - [x] Add deterministic fixtures for every shipped generator and preset stage, including seed provenance/repeatability, reorder/bypass behavior and clean SVG/PNG output.
-- [ ] Extend selected-object variation into generator-aware subtree regeneration; retain editable tree structure and node identity.\n- [x] Make object-level variation non-accumulative, seed-repeatable and resettable without flattening generated vector trees.
+- [x] Extend selected-object variation into generator-aware subtree regeneration; retain editable tree structure and node identity.
+- [x] Make object-level variation non-accumulative, seed-repeatable and resettable without flattening generated vector trees.
 - [x] Document the SVG import allowlist, rejected active/external content, generated filter boundary and browser-dependent rasterization behavior.
 
 ### C0.23 — HENKEI adapter compatibility fixtures
