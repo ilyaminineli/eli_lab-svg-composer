@@ -623,7 +623,7 @@
             OM.pathHandles(selected.attrs.d).forEach(function(handle){
               var p=OM.point(worldMatrix,handle.point),anchor=handle.anchor?OM.point(worldMatrix,handle.anchor):null;
               if(anchor)makeSvg("line",{x1:anchor.x,y1:anchor.y,x2:p.x,y2:p.y,stroke:"#d0a46d","stroke-width":1,"vector-effect":"non-scaling-stroke","pointer-events":"none"},nodeOverlay);
-              makeSvg("circle",{cx:p.x,cy:p.y,r:handle.kind==="anchor"?5.5:4.5,fill:handle.kind==="anchor"?"#b5ce82":"#171a16",stroke:handle.kind==="anchor"?"#171a16":"#d0a46d","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-path-handle":"true","data-path-kind":handle.kind,"data-path-segment":handle.segment,"data-node-id":selectedNodeId,"data-layer-id":layer.id,cursor:"crosshair"},nodeOverlay);
+              makeSvg("circle",{cx:p.x,cy:p.y,r:handle.kind==="anchor"?5.5:handle.kind.indexOf("arc-")===0?5:4.5,fill:handle.kind==="anchor"?"#b5ce82":handle.kind.indexOf("arc-")===0?"#d0a46d":"#171a16",stroke:handle.kind==="anchor"?"#171a16":"#d0a46d","stroke-width":1.5,"vector-effect":"non-scaling-stroke","data-path-handle":"true","data-path-kind":handle.kind,"data-path-segment":handle.segment,"data-node-id":selectedNodeId,"data-layer-id":layer.id,cursor:handle.kind==="arc-rotation"?"crosshair":"nwse-resize"},nodeOverlay);
             });
           }
         }
