@@ -176,21 +176,21 @@ The standalone adapter contract is version 1.1.0. It exposes read-only document 
 
 The standalone SVG Composer remains the primary home for vector-authoring development. HENKEI integration is a parallel consumer track, not a reason to stop improving this editor or to move its application shell into HENKEI.
 
-### C0.20 — Geometry and authoring completion
+### C0.21 — Geometry and authoring completion
 
 - [ ] Close the remaining documented geometry limitations: improve arc/path editing ergonomics, ensure bounds and transforms remain correct through nested groups, and make text/stroke limitations explicit in the inspector.
 - [ ] Strengthen recursive hierarchy and multi-object operations for nested selections while preserving stable node identity and inherited SVG attributes.
 - [ ] Add focused model and Chromium fixtures for nested transforms, path edits, group operations, defs references and import/export round trips.
 - [ ] Keep all edits undoable and preserve standalone .elisc document compatibility.
 
-### C0.21 — Generator and preset workflow maturity
+### C0.22 — Generator and preset workflow maturity
 
 - [ ] Consolidate generator/preset capability discovery into a documented, versioned manifest.
 - [ ] Add deterministic fixtures for every shipped generator and preset stage, including seed repeatability, reorder/bypass behavior and clean SVG/PNG output.
 - [ ] Improve selective regeneration and object-level control without flattening generated vector trees.
 - [ ] Document unsupported SVG/filter semantics and browser-dependent rasterization behavior.
 
-### C0.22 — HENKEI adapter compatibility fixtures
+### C0.23 — HENKEI adapter compatibility fixtures
 
 - [ ] Extend SVGComposerAdapter capability discovery with stable feature identifiers and explicit contract/schema versions.
 - [ ] Publish portable fixtures for nested paths/groups/transforms, definitions/references, seeded generator output and preset-stage descriptors.
