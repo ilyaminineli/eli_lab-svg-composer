@@ -392,7 +392,7 @@
     if(!builders[family])throw new Error("Unknown scene family: "+family);
     var scene=builders[family](c);scene.seed=c.seed;scene.palette=source.palette&&palettes[source.palette]?source.palette:"mono";
     scene.parameters={density:c.density,complexity:c.complexity};
-    scene.layers.forEach(function(layer){layer.source=Object.assign({},layer.source,{family:family,generatorId:"scene-builder/"+family,generatorVersion:1,seed:c.seed,width:c.width,height:c.height,palette:scene.palette,parameters:clone(scene.parameters)});});
+    scene.layers.forEach(function(layer){layer.source=Object.assign({},layer.source,{family:family,generatorVersion:1,seed:c.seed,width:c.width,height:c.height,palette:scene.palette,parameters:clone(scene.parameters)});});
     return applySceneGrammar(scene);
   }
   function treePathToNode(tree,nodeId){
