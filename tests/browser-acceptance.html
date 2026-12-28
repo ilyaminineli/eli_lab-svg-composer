@@ -29,6 +29,11 @@
   var redone=app.getProject(),rl=redone.layers.find(function(l){return l.id===layerId;}),rn=find(rl.tree,nodeId);
   if(!rn||!rn.attrs.transform||rn.attrs.transform===originalTransform)throw Error("redo did not restore the edited node transform");
   if(!win.SVGComposerAdapter||!win.SVGComposerAdapter.getCapabilities().includes("reusable-templates"))throw Error("adapter capability contract unavailable");
+  var adapter=win.SVGComposerAdapter,info=adapter.getDocumentInfo(),summaries=adapter.getLayerSummaries();
+  if(adapter.contractVersion!=="1.1.0"||!adapter.getCapabilities().includes("project-validation"))throw Error("adapter 1.1.0 capability contract unavailable");
+  if(info.layerCount!==redone.layers.length||summaries.length!==redone.layers.length||summaries[0].id!==redone.layers[0].id)throw Error("adapter document/layer inspection mismatch");
+  summaries[0].name="MUTATED SNAPSHOT";if(adapter.getLayerSummaries()[0].name==="MUTATED SNAPSHOT")throw Error("adapter exposed mutable layer state");
+  if(!adapter.validateProject(redone).valid||adapter.validateProject({}).valid)throw Error("adapter project validation contract failed");
   var exported=app.getExportSvg();
   if(exported.includes("data-transform-overlay")||exported.includes("data-node-overlay")||exported.includes("data-node-id")||exported.includes("data-path-handle"))throw Error("export markup contains editor-only overlays or attributes");
   if(!exported.includes("<path"))throw Error("clean SVG export omitted vector content");
