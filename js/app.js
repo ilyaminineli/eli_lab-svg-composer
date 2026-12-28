@@ -293,7 +293,7 @@
             palette:project.palette,
             sceneFamily:project.sceneRecipe&&project.sceneRecipe.family});
           project.seed=seed;
-          if(project.sceneRecipe){project.sceneRecipe.seed=seed;project.sceneRecipe.parameters={density:Number($("#density-input").value),complexity:Number($("#complexity-input").value)};}
+          if(project.sceneRecipe)project.sceneRecipe.seed=seed;
           $("#seed-input").value=seed;
           commit("GENERATED SUBTREE REGENERATED");
         }catch(error){toast("REGENERATION UNAVAILABLE: "+error.message);}
