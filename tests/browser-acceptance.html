@@ -90,9 +90,10 @@
   app.openProject(hierarchyProject);svg=doc.querySelector("#artboard");
   var OM=win.SVGComposerEngine.objectModel,arcBounds=OM.nodeWorldBounds(nestedTree,"nested-arc");
   if(Math.abs(arcBounds.x-24)>1e-7||Math.abs(arcBounds.y-13)>1e-7||Math.abs(arcBounds.width-12)>1e-7||Math.abs(arcBounds.height-84)>1e-7)throw Error("nested arc bounds did not compose parent, group, local transforms and stroke expansion: "+JSON.stringify(arcBounds));
-  var first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]'),second=svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]');
-  if(!first||!second)throw Error("nested hierarchy fixture did not render");
+  var first=svg.querySelector('[data-node-id="'+hierarchyIds[0]+'"]'),second;
+  if(!first||!svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]'))throw Error("nested hierarchy fixture did not render");
   first.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  second=svg.querySelector('[data-node-id="'+hierarchyIds[1]+'"]');
   second.dispatchEvent(new win.MouseEvent("click",{bubbles:true,shiftKey:true}));
   if(win.SVGComposerAdapter.getSelection().nodeIds.length!==2)throw Error("nested sibling multi-selection was not retained");
   win.SVGComposerAdapter.dispatch("group");
