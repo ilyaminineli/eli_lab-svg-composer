@@ -1,0 +1,128 @@
+{
+  "format": "ELI-LAB-CAPABILITY-MANIFEST",
+  "formatVersion": 1,
+  "manifestVersion": "1.0.0",
+  "source": {
+    "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
+    "revision": "a9434861698f02246ffe352c1573f7634b7a37a3",
+    "ref": "main",
+    "projectFormat": "ELI-LAB-SVG-COMPOSER",
+    "projectSchemaVersion": 1,
+    "adapterContractVersion": "1.1.0"
+  },
+  "envelope": {
+    "format": "ELI-LAB-CROSS-PROJECT-FIXTURE",
+    "minimumVersion": 1,
+    "maximumVersion": 1
+  },
+  "features": [
+    {
+      "id": "svg.editable-tree",
+      "version": 1,
+      "status": "implemented",
+      "scope": "recursive layer tree with stable node IDs and editable SVG primitives",
+      "limitations": [
+        "Allowlisted SVG vocabulary only.",
+        "Text geometry and stroke bounds are estimates."
+      ]
+    },
+    {
+      "id": "svg.layers",
+      "version": 1,
+      "status": "implemented",
+      "scope": "ordered layers with visibility, lock, opacity and affine transforms"
+    },
+    {
+      "id": "svg.definitions-references",
+      "version": 1,
+      "status": "implemented",
+      "scope": "definitions, gradients, patterns, markers, clip paths, masks, symbols/use and local reference indexing",
+      "limitations": [
+        "External references are excluded."
+      ]
+    },
+    {
+      "id": "svg.path-editing",
+      "version": 1,
+      "status": "implemented",
+      "scope": "path parsing and editable anchors, Bézier controls and arc handles",
+      "limitations": [
+        "Supported commands: M/L/H/V/C/S/Q/T/A/Z."
+      ]
+    },
+    {
+      "id": "svg.procedural-generators",
+      "version": 1,
+      "status": "implemented",
+      "scope": "five seeded generators: Geometry Field, Orbital System, Modular Grid, Organic Contours and Type Specimen",
+      "limitations": [
+        "Generated entity IDs are not deterministic across runs."
+      ]
+    },
+    {
+      "id": "svg.semantic-scene-grammar",
+      "version": 1,
+      "status": "implemented",
+      "scope": "five semantic scene families with constrained slots, seeded rerolls, locks and editable extras"
+    },
+    {
+      "id": "svg.pipeline-presets",
+      "version": 1,
+      "status": "implemented-standalone",
+      "scope": "versioned optical/print SVG pipeline stages",
+      "limitations": [
+        "Excluded from HENKEI I0-I4; FILTERS owns the physical-process foundation."
+      ]
+    },
+    {
+      "id": "svg.safe-import",
+      "version": 1,
+      "status": "implemented",
+      "scope": "sanitized allowlisted SVG import; rejects scripts, event handlers and external references"
+    },
+    {
+      "id": "svg.export",
+      "version": 1,
+      "status": "implemented",
+      "scope": "clean SVG and browser-backed PNG export",
+      "limitations": [
+        "Not a HENKEI renderer contract."
+      ]
+    },
+    {
+      "id": "svg.adapter-inspection",
+      "version": 1,
+      "status": "partial",
+      "scope": "detached snapshots, validation, selection and limited command dispatch",
+      "limitations": [
+        "No transaction handshake, change subscription, typed definition export or complete loss report."
+      ]
+    }
+  ],
+  "unsupportedSemantics": [
+    {
+      "id": "svg.external-resource-reference",
+      "handling": "rejected",
+      "reason": "External resource references are excluded by safe import."
+    },
+    {
+      "id": "svg.pipeline-presets",
+      "handling": "preserved-extension",
+      "reason": "Standalone pipeline semantics are outside HENKEI I0-I4."
+    }
+  ],
+  "identity": {
+    "namespace": "svg-composer",
+    "stableIds": [
+      "project.id",
+      "layers[].id",
+      "layers[].tree.nodeId",
+      "definitions[].id",
+      "sceneRecipe.id"
+    ],
+    "generatedIdsDeterministic": false
+  },
+  "fixtureSet": [
+    "fixtures/vector-tree-v1.json"
+  ]
+}
