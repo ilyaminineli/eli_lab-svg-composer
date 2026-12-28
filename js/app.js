@@ -325,7 +325,7 @@
     var duplicateLayer=button("DUPLICATE LAYER","quiet-button","Duplicate the complete editable SVG layer");
     duplicateLayer.addEventListener("click",function(){var copy=E.clone(layer);copy.id=E.id("layer");copy.name=layer.name+" COPY";project.layers.push(copy);selectedLayer=copy.id;selectedNodeId=copy.tree.nodeId;selectedNodeIds=[selectedNodeId];commit("SVG LAYER DUPLICATED");});
     actions.append(randomize,duplicate,groupObject,deleteObject,duplicateLayer);
-    if(layer.source&&layer.source.generatorId){
+    if(layer.source&&layer.source.type==="generator"&&layer.source.generatorId){
       var reroll=button("REROLL GENERATED SVG","quiet-button","Regenerate this vector source using a new seed");
       reroll.addEventListener("click",function(){
         var index=project.layers.findIndex(function(item){return item.id===layer.id;}),seed=Math.floor(Math.random()*2147483646)+1;
