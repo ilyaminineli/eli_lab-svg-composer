@@ -19,7 +19,7 @@ test("capability manifest and fixture pin a compatible source revision", () => {
   for (const capability of fixture.capabilities) assert.equal(declared.get(capability.id), capability.version);
 });
 
-test("vector fixture validates against the native SVG Composer project validator", () => {
+test("vector fixture validates with the native SVG Composer project validator", () => {
   const sandbox = {};
   vm.runInNewContext(fs.readFileSync(path.join(root, "js/engine.js"), "utf8"), sandbox);
   const engine = sandbox.SVGComposerEngine;
