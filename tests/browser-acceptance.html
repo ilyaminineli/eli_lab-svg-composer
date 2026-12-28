@@ -67,6 +67,24 @@
   win.SVGComposerAdapter.dispatch("undo");
   var invalidNudge=false;try{win.SVGComposerAdapter.dispatch("nudge",{dx:Infinity,dy:0});}catch(error){invalidNudge=/finite/.test(error.message);}
   if(!invalidNudge)throw Error("adapter accepted a non-finite nudge delta");
+  var arcProject=app.getProject(),arcLayerId="browser-arc-layer",arcNodeId="browser-arc-path",arcD="M 80 120 A 60 35 25 0 1 220 120";
+  arcProject.layers.push({id:arcLayerId,name:"Arc editing acceptance",kind:"vector",visible:true,locked:false,opacity:1,transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:40,y:70,width:220,height:100},tree:{tag:"g",nodeId:"browser-arc-root",attrs:{},children:[{tag:"path",nodeId:arcNodeId,attrs:{d:arcD,fill:"none",stroke:"#fff","stroke-width":4},children:[]}]},source:{type:"browser-arc-acceptance"}});
+  app.openProject(arcProject);svg=doc.querySelector("#artboard");svg.setPointerCapture=function(){};
+  path=svg.querySelector('[data-node-id="'+arcNodeId+'"]');path.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  var arcHandles=svg.querySelectorAll('[data-path-handle="true"][data-path-kind^="arc-"]');
+  if(arcHandles.length!==3)throw Error("arc radius/rotation handles were not rendered");
+  var arcRadius=svg.querySelector('[data-path-kind="arc-rx"]'),ar=arcRadius.getBoundingClientRect(),ax=ar.left+ar.width/2,ay=ar.top+ar.height/2;
+  arcRadius.dispatchEvent(new win.PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:3,button:0,buttons:1,clientX:ax,clientY:ay}));
+  svg.dispatchEvent(new win.PointerEvent("pointermove",{bubbles:true,cancelable:true,pointerId:3,buttons:1,clientX:ax+22,clientY:ay+4}));
+  svg.dispatchEvent(new win.PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:3,button:0,buttons:0,clientX:ax+22,clientY:ay+4}));
+  var arcEdited=app.getProject().layers.find(function(l){return l.id===arcLayerId;}).tree.children[0].attrs.d;
+  if(arcEdited===arcD)throw Error("arc radius handle did not modify path geometry");
+  app.undo();
+  if(app.getProject().layers.find(function(l){return l.id===arcLayerId;}).tree.children[0].attrs.d!==arcD)throw Error("arc handle edit was not undoable");
+  app.redo();
+  if(app.getProject().layers.find(function(l){return l.id===arcLayerId;}).tree.children[0].attrs.d===arcD)throw Error("arc handle edit was not redoable");
+  var arcPath=svg.querySelector('[data-node-id="'+arcNodeId+'"]');arcPath.dispatchEvent(new win.MouseEvent("click",{bubbles:true}));
+  if(!doc.querySelector("#inspector-content").textContent.includes("ARC PARAMETERS"))throw Error("arc parameter controls are missing from inspector");
   clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: pointer drag and undo/redo; keyboard nudge/duplicate/delete; adapter/template contract; clean export; inherited object lock."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
