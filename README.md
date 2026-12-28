@@ -191,7 +191,7 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 ### C0.22 — Generator and preset workflow maturity
 
 - [x] Consolidate generator/preset capability discovery into a documented, versioned manifest derived from the live engine registries.
-- [ ] Add deterministic fixtures for every shipped generator and preset stage, including seed repeatability, reorder/bypass behavior and clean SVG/PNG output.
+- [x] Add deterministic fixtures for every shipped generator and preset stage, including seed provenance/repeatability, reorder/bypass behavior and clean SVG/PNG output.
 - [ ] Improve selective regeneration and object-level control without flattening generated vector trees.
 - [ ] Document unsupported SVG/filter semantics and browser-dependent rasterization behavior.
 

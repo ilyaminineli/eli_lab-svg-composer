@@ -153,7 +153,27 @@
   if(!importedPath||importedPath.attrs["clip-path"]!=="url(#acceptance-clip)"||importedPath.attrs["marker-end"]!=="url(#acceptance-arrow)"||!importedUse||importedUse.attrs.href!=="#acceptance-symbol")throw Error("SVG import lost local references");
   var reExport=new win.DOMParser().parseFromString(app.getExportSvg(),"image/svg+xml");
   if(reExport.querySelector("parsererror")||!reExport.querySelector('[id="acceptance-paint"]')||!reExport.querySelector('[href="#acceptance-symbol"]'))throw Error("imported SVG did not survive a second export");
-  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: geometry editing; nested group/ungroup; cross-parent rejection; inherited styles; SVG definitions/reference round trip."
+
+  var workflowEngine=win.SVGComposerEngine,renderProject=workflowEngine.createProject();
+  renderProject.document.width=640;renderProject.document.height=360;renderProject.document.viewBox=[0,0,640,360];
+  renderProject.layers=workflowEngine.generators.map(function(generator){return workflowEngine.generate(generator.id,{width:640,height:360,seed:81273,density:3,complexity:4,palette:"mineral"});});
+  renderProject.pipeline=workflowEngine.presets.map(function(preset){return workflowEngine.createStage(preset.id);});
+  app.openProject(renderProject);
+  var workflowSvg=app.getExportSvg(),workflowXml=new win.DOMParser().parseFromString(workflowSvg,"image/svg+xml");
+  if(workflowXml.querySelector("parsererror"))throw Error("generator/preset workflow produced invalid SVG");
+  if(workflowXml.querySelectorAll("filter").length!==workflowEngine.generators.length*workflowEngine.presets.length)throw Error("not every generator/preset combination produced an SVG filter instance");
+  if(workflowXml.querySelector("[data-node-id],[data-layer-id],[data-pipeline-stage],[data-transform-overlay],[data-multi-transform-overlay]"))throw Error("clean SVG export retained editor-only attributes");
+  var exportedGeneratorIds=app.getProject().layers.map(function(layer){return layer.source.generatorId;}).sort();
+  if(exportedGeneratorIds.join(",")!==workflowEngine.generators.map(function(generator){return generator.id;}).sort().join(","))throw Error("generator output lost its source identity");
+  var originalCreateObjectURL=win.URL.createObjectURL,originalAnchorClick=win.HTMLAnchorElement.prototype.click,pngOutput=null,downloadName="";
+  win.URL.createObjectURL=function(blob){if(blob&&blob.type==="image/png")pngOutput=blob;return originalCreateObjectURL.call(win.URL,blob);};
+  win.HTMLAnchorElement.prototype.click=function(){downloadName=this.download;};
+  try{
+    app.exportPng();
+    await new Promise(function(resolve,reject){var started=Date.now();function poll(){if(pngOutput){resolve();return;}if(Date.now()-started>4000){reject(Error("PNG export did not produce a raster blob"));return;}win.setTimeout(poll,25);}poll();});
+  }finally{win.URL.createObjectURL=originalCreateObjectURL;win.HTMLAnchorElement.prototype.click=originalAnchorClick;}
+  if(!pngOutput||pngOutput.type!=="image/png"||pngOutput.size===0||!(/\.png$/i).test(downloadName))throw Error("PNG export produced an empty or incorrectly named raster result");
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: C0.21 geometry/hierarchy/definitions round trips; all generators and preset filters; clean SVG and PNG export."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
