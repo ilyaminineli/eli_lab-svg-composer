@@ -1,0 +1,106 @@
+{
+  "format": "ELI-LAB-CROSS-PROJECT-FIXTURE",
+  "formatVersion": 1,
+  "fixtureId": "svg-composer.generator-regeneration.v1",
+  "source": {
+    "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
+    "revision": "d2d811886e7d68257dbca17e01b6d62e90257e68",
+    "projectFormat": "ELI-LAB-SVG-COMPOSER",
+    "projectSchemaVersion": 1,
+    "adapterContractVersion": "1.2.0",
+    "adapterCapabilitySchemaVersion": 1
+  },
+  "capabilities": [
+    {
+      "id": "svg.procedural-generators",
+      "version": 1
+    },
+    {
+      "id": "svg.regeneration.subtree",
+      "version": 1
+    },
+    {
+      "id": "svg.regeneration.inspection",
+      "version": 1
+    }
+  ],
+  "generator": {
+    "id": "geometry-field",
+    "version": 1,
+    "context": {
+      "width": 640,
+      "height": 360,
+      "seed": 2718,
+      "density": 5,
+      "complexity": 6,
+      "palette": "mono"
+    },
+    "expected": {
+      "rootTag": "g",
+      "topLevelNodeCount": 20,
+      "firstChildTag": "rect",
+      "editableTree": true
+    }
+  },
+  "regeneration": {
+    "selectedPath": [
+      0
+    ],
+    "selectedNodeId": "generator-fixture-node-1",
+    "nextSeed": 3141,
+    "expected": {
+      "supported": true,
+      "reasonCode": "ready",
+      "preservesSelectedNodeIdentity": true,
+      "leavesUnrelatedSiblingsUntouched": true,
+      "undoable": true
+    },
+    "topologyChange": {
+      "generatorId": "modular-grid",
+      "version": 1,
+      "baseContext": {
+        "width": 900,
+        "height": 600,
+        "seed": 3,
+        "density": 2,
+        "complexity": 5,
+        "palette": "mono"
+      },
+      "nextContext": {
+        "width": 900,
+        "height": 600,
+        "seed": 4,
+        "density": 10,
+        "complexity": 5,
+        "palette": "mono"
+      },
+      "selectedPath": [
+        0
+      ],
+      "expected": {
+        "supported": false,
+        "reasonCode": "topology-mismatch",
+        "mutatesSource": false
+      }
+    }
+  },
+  "identity": {
+    "namespace": "svg-composer",
+    "assignment": "fixture-owned nodeId values assigned in preorder; generated source IDs are not deterministic"
+  },
+  "unsupported": {
+    "preserved": [
+      {
+        "featureId": "svg.semantic-scene-grammar",
+        "reason": "Scene roles and constraint semantics require a future explicit native mapping."
+      }
+    ],
+    "lossy": [],
+    "rejected": [
+      {
+        "featureId": "svg.non-generated-subtree",
+        "reason": "Imported SVG and scene extras have no procedural source to regenerate."
+      }
+    ]
+  }
+}
