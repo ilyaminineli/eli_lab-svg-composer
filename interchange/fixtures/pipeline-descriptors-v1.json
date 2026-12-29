@@ -1,0 +1,93 @@
+{
+  "format": "ELI-LAB-CROSS-PROJECT-FIXTURE",
+  "formatVersion": 1,
+  "fixtureId": "svg-composer.pipeline-descriptors.v1",
+  "source": {
+    "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
+    "revision": "d2d811886e7d68257dbca17e01b6d62e90257e68",
+    "projectFormat": "ELI-LAB-SVG-COMPOSER",
+    "projectSchemaVersion": 1,
+    "adapterContractVersion": "1.2.0",
+    "adapterCapabilitySchemaVersion": 1
+  },
+  "capabilities": [
+    {
+      "id": "svg.pipeline-presets",
+      "version": 1
+    }
+  ],
+  "stages": [
+    {
+      "id": "halation",
+      "version": 1,
+      "name": "HALATION / BLOOM",
+      "category": "OPTICS",
+      "renderer": "halation",
+      "defaultIntensity": 24
+    },
+    {
+      "id": "optical-softness",
+      "version": 1,
+      "name": "OPTICAL SOFTNESS",
+      "category": "OPTICS",
+      "renderer": "softness",
+      "defaultIntensity": 12
+    },
+    {
+      "id": "print-grain",
+      "version": 1,
+      "name": "PRINT GRAIN",
+      "category": "PRINT",
+      "renderer": "grain",
+      "defaultIntensity": 25
+    },
+    {
+      "id": "micro-displacement",
+      "version": 1,
+      "name": "MICRO DISPLACEMENT",
+      "category": "GEOMETRY",
+      "renderer": "displacement",
+      "defaultIntensity": 10
+    },
+    {
+      "id": "ink-registration",
+      "version": 1,
+      "name": "INK REGISTRATION",
+      "category": "PRINT",
+      "renderer": "registration",
+      "defaultIntensity": 8
+    },
+    {
+      "id": "contour-edge",
+      "version": 1,
+      "name": "CONTOUR EDGE",
+      "category": "GEOMETRY",
+      "renderer": "contour",
+      "defaultIntensity": 8
+    },
+    {
+      "id": "contrast-map",
+      "version": 1,
+      "name": "CONTRAST MAP",
+      "category": "COLOR",
+      "renderer": "contrast",
+      "defaultIntensity": 20
+    }
+  ],
+  "expected": {
+    "ordered": true,
+    "bypassPreservesIdentity": true,
+    "output": "svg-filter",
+    "target": "standalone-svg-composer"
+  },
+  "unsupported": {
+    "preserved": [
+      {
+        "featureId": "svg.pipeline-presets",
+        "reason": "Keep stage descriptors as explicit source extensions; do not map these SVG filters to HENKEI physical MATERIAL operators."
+      }
+    ],
+    "lossy": [],
+    "rejected": []
+  }
+}
