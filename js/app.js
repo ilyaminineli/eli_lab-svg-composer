@@ -603,7 +603,7 @@
             var value=String(item.attrs[key]===undefined?"":item.attrs[key]);
             if(/^on/i.test(key))hasActive=true;
             if((key==="href"||key==="xlink:href")&&value.charAt(0)!=="#"&&value.indexOf("data:image/")!==0)hasExternal=true;
-            if(/url\\(\\s*['"]?(?!#|data:)/i.test(value))hasExternal=true;
+            if(/url\s*\(\s*['"]?(?!#|data:)/i.test(value))hasExternal=true;
           });
         });
       });
