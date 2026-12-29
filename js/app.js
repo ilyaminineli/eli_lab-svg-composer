@@ -288,14 +288,13 @@
       regenerate.disabled=selectedNodeLocked||layer.locked;
       regenerate.addEventListener("click",function(){
         var seed=((Number(project.seed)||1)+7919)>>>0;
+        var context={width:project.document.width,height:project.document.height,seed:seed,palette:project.palette,
+          sceneFamily:project.sceneRecipe&&project.sceneRecipe.family};
         try{
-          E.regenerateSubtree(layer,selectedNodeId,{width:project.document.width,height:project.document.height,seed:seed,
-            palette:project.palette,
-            sceneFamily:project.sceneRecipe&&project.sceneRecipe.family});
-          project.seed=seed;
-          if(project.sceneRecipe)project.sceneRecipe.seed=seed;
-          $("#seed-input").value=seed;
-          commit("GENERATED SUBTREE REGENERATED");
+          var inspection=root.SVGComposerAdapter.inspectSubtreeRegeneration({layerId:layer.id,nodeId:selectedNodeId,context:context});
+          if(!inspection.supported){toast("REGENERATION UNAVAILABLE: "+inspection.message);return;}
+          root.SVGComposerAdapter.dispatch("regenerate-subtree",{layerId:layer.id,nodeId:selectedNodeId,context:context});
+          $("#seed-input").value=project.seed;
         }catch(error){toast("REGENERATION UNAVAILABLE: "+error.message);}
       });
       actions.appendChild(regenerate);
