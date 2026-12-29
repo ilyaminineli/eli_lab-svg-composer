@@ -4,7 +4,7 @@
   "fixtureId": "svg-composer.pipeline-descriptors.v1",
   "source": {
     "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
-    "revision": "2e67a23b9677dc457a2e786eb339cfaf245d1dbe",
+    "revision": "ec622c5ef87c09a5499f3b0e4b47e633e83244ad",
     "projectFormat": "ELI-LAB-SVG-COMPOSER",
     "projectSchemaVersion": 1,
     "adapterContractVersion": "1.2.0",
