@@ -557,7 +557,107 @@
     if(!project.layers.length){var sample=E.generate("orbital-system",{width:1200,height:1200,seed:project.seed,density:6,complexity:7,palette:project.palette});project.layers.push(sample);project.pipeline.push(E.createStage("halation"),E.createStage("print-grain"));}
     if(project.sceneRecipe){activeSceneRecipe=E.clone(project.sceneRecipe);renderSceneSlots();}
     snapshot();renderAll();root.SVGComposerApp={getProject:function(){return E.clone(project);},getTemplateProject:createTemplateProject,getExportSvg:serializeExportSvg,openProject:openProject,render:renderAll,undo:undo,redo:redo,exportSvg:exportSvg,exportPng:exportPng};
-    root.SVGComposerAdapter={contractVersion:"1.1.0",format:"ELI-LAB-SVG-COMPOSER",getProject:function(){return E.clone(project);},getTemplateProject:createTemplateProject,getExportSvg:serializeExportSvg,replaceProject:function(data){openProject(data);return E.clone(project);},validateProject:function(data){try{E.validateProject(data);return{valid:true,errors:[]};}catch(error){return{valid:false,errors:[String(error&&error.message||error)]};}},getDocumentInfo:function(){return{id:project.id,name:project.name,width:project.document.width,height:project.document.height,viewBox:E.clone(project.document.viewBox),palette:project.palette,layerCount:project.layers.length,definitionCount:project.definitions.length,pipelineStageCount:project.pipeline.length};},getLayerSummaries:function(){return project.layers.map(function(layer,index){return{id:layer.id,name:layer.name,kind:layer.kind,index:index,visible:layer.visible!==false,locked:!!layer.locked,opacity:layer.opacity};});},getCapabilities:function(){return ["editable-svg-tree","layer-stack","versioned-pipeline","procedural-generators","multi-object-transform","arrangement","keyboard-editing","object-state","project-json","reusable-templates","svg-import-export","png-export","project-validation","document-inspection","layer-summaries"];},getSelection:function(){return{layerId:selectedLayer,nodeIds:selectedNodeIds.slice()};},dispatch:function(command,args){args=args||{};if(command==="undo"){undo();return true;}if(command==="redo"){redo();return true;}var layer=activeEditableLayer();if(command==="nudge"){var dx=Number(args.dx),dy=Number(args.dy);if(!Number.isFinite(dx)||!Number.isFinite(dy))throw Error("Nudge requires finite dx and dy values");if(!layer)return false;var nodes=selectedObjects(layer).filter(function(node){return !node.locked;});if(!nodes.length)return false;nodes.forEach(function(node){translateNodeDocument(layer,node.nodeId,dx,dy);});commit("OBJECTS NUDGED");return true;}if(!layer)throw Error("No active layer");if(command==="duplicate"){keyboardDuplicate(layer);return true;}if(command==="delete"){keyboardDelete(layer);return true;}if(command==="group"){keyboardGroup(layer);return true;}if(command==="ungroup"){keyboardUngroup(layer);return true;}throw Error("Unsupported adapter command: "+command);},exportSvg:function(){exportSvg();},exportPng:function(){exportPng();}};
+    var adapterCapabilities=[
+      {id:"svg.editable-tree",version:1,status:"implemented",scope:"recursive editable SVG trees with stable node identities",limitations:["Allowlisted SVG vocabulary only."]},
+      {id:"svg.layers",version:1,status:"implemented",scope:"ordered layers with visibility, lock, opacity and transforms"},
+      {id:"svg.definitions-references",version:1,status:"implemented",scope:"SVG definitions and local fragment references",limitations:["External references are rejected."]},
+      {id:"svg.path-editing",version:1,status:"implemented",scope:"editable path anchors, Bézier controls and elliptical arc parameters",limitations:["Path commands are limited to M/L/H/V/C/S/Q/T/A/Z."]},
+      {id:"svg.procedural-generators",version:1,status:"implemented",scope:"five seeded generators with persisted source context",limitations:["Generated node IDs are not deterministic across runs."]},
+      {id:"svg.semantic-scene-grammar",version:1,status:"implemented",scope:"five semantic scene families, slots, locks and constraints"},
+      {id:"svg.pipeline-presets",version:1,status:"implemented-standalone",scope:"versioned SVG filter stages",limitations:["Standalone SVG semantics; not a HENKEI physical-process contract."]},
+      {id:"svg.safe-import",version:1,status:"implemented",scope:"sanitized allowlisted SVG import",limitations:["Active content and external references are rejected."]},
+      {id:"svg.export",version:1,status:"implemented",scope:"clean SVG and browser-backed PNG delivery",limitations:["Browser rasterization is not a canonical HENKEI renderer contract."]},
+      {id:"svg.adapter-inspection",version:1,status:"implemented",scope:"detached project, layer, capability and compatibility snapshots"},
+      {id:"svg.regeneration.subtree",version:1,status:"implemented",scope:"selective regeneration from registered generators or semantic scene slots",limitations:["Selected-path ancestor topology must remain structurally compatible.","Imported SVG and non-semantic extras are not regenerable."]},
+      {id:"svg.regeneration.inspection",version:1,status:"implemented",scope:"non-mutating regeneration preflight with stable reason codes"},
+      {id:"svg.compatibility-report",version:1,status:"implemented",scope:"project validation and explicit preserved/lossy/rejected semantic reporting"}
+    ];
+    var adapterContractVersion="1.2.0";
+    function getAdapterCapabilityManifest(){
+      return E.clone({format:"ELI-LAB-SVG-COMPOSER-ADAPTER-CAPABILITIES",schemaVersion:1,
+        contractVersion:adapterContractVersion,projectFormat:"ELI-LAB-SVG-COMPOSER",projectSchemaVersion:1,
+        features:adapterCapabilities});
+    }
+    function inspectAdapterRegeneration(args){
+      args=args||{};
+      var layerId=args.layerId||selectedLayer,nodeId=args.nodeId||selectedNodeId;
+      var layer=project.layers.find(function(item){return item.id===layerId;});
+      if(!layer)return {supported:false,status:"unsupported",reasonCode:"layer-not-found",message:"The requested layer does not exist.",layerId:layerId||null,nodeId:nodeId||null};
+      var state=nodeId&&E.objectModel.nodeState(layer.tree,nodeId);
+      if(state&&state.found&&state.locked)return {supported:false,status:"unsupported",reasonCode:"node-locked",message:"The selected object or one of its ancestors is locked.",layerId:layer.id,nodeId:nodeId};
+      var slot=layer.source&&layer.source.slotId&&project.sceneRecipe&&project.sceneRecipe.slots.find(function(item){return item.id===layer.source.slotId;});
+      if(slot&&slot.locked)return {supported:false,status:"unsupported",reasonCode:"slot-locked",message:"This semantic scene slot is locked.",layerId:layer.id,nodeId:nodeId,slotId:slot.id};
+      var context=args.context||args;
+      return E.inspectSubtreeRegeneration(layer,nodeId,Object.assign({},context,{sceneFamily:context.sceneFamily||args.sceneFamily||(project.sceneRecipe&&project.sceneRecipe.family)}));
+    }
+    function compatibilityReport(document){
+      var candidate=document||project,unsupported={preserved:[],lossy:[],rejected:[]},errors=[],valid=true;
+      try{E.validateProject(candidate);}catch(error){valid=false;errors.push(String(error&&error.message||error));}
+      function add(bucket,id,reason){unsupported[bucket].push({id:id,handling:bucket==="preserved"?"preserved-extension":bucket,reason:reason});}
+      var hasText=false,hasExternal=false,hasActive=false;
+      (candidate&&candidate.layers||[]).forEach(function(layer){
+        E.walkTree(layer.tree,function(item){
+          if(item.tag==="text"||item.tag==="tspan"||item.text!==undefined)hasText=true;
+          if(!E.allowedTags.has(item.tag))hasActive=true;
+          Object.keys(item.attrs||{}).forEach(function(key){
+            var value=String(item.attrs[key]===undefined?"":item.attrs[key]);
+            if(/^on/i.test(key))hasActive=true;
+            if((key==="href"||key==="xlink:href")&&value.charAt(0)!=="#"&&value.indexOf("data:image/")!==0)hasExternal=true;
+            if(/url\\(\\s*['"]?(?!#|data:)/i.test(value))hasExternal=true;
+          });
+        });
+      });
+      if(candidate&&candidate.pipeline&&candidate.pipeline.length)add("preserved","svg.pipeline-presets","Standalone SVG filter stages remain in the SVG Composer project/pipeline; they are not translated into HENKEI physical-process semantics.");
+      if(candidate&&candidate.sceneRecipe)add("preserved","svg.semantic-scene-grammar","Scene family, slot and constraint metadata remain source extensions until a consumer implements an explicit native mapping.");
+      if(hasText)add("lossy","svg.text-metrics","Text content is retained, but geometric bounds use conservative estimates and exact font metrics are renderer-dependent.");
+      if(hasExternal)add("rejected","svg.external-resource-reference","External href and CSS url() resources are not accepted by the safe import boundary.");
+      if(hasActive)add("rejected","svg.active-or-unsupported-content","Scripts, event handlers and elements outside the explicit SVG allowlist are not accepted.");
+      return {format:"ELI-LAB-SVG-COMPOSER-COMPATIBILITY-REPORT",schemaVersion:1,contractVersion:adapterContractVersion,
+        projectFormat:"ELI-LAB-SVG-COMPOSER",projectSchemaVersion:1,validation:{valid:valid,errors:errors},
+        supportedFeatureIds:adapterCapabilities.filter(function(item){return item.status==="implemented"||item.status==="implemented-standalone";}).map(function(item){return item.id;}),
+        unsupported:unsupported,henkeiRuntimeDependency:false,henkeiNativeEditabilityClaim:false};
+    }
+    function dispatchAdapterCommand(command,args){
+      args=args||{};
+      if(command==="undo"){undo();return true;}
+      if(command==="redo"){redo();return true;}
+      if(command==="regenerate-subtree"){
+        var layerId=args.layerId||selectedLayer,nodeId=args.nodeId||selectedNodeId,inspection=inspectAdapterRegeneration(args);
+        if(!inspection.supported){var blocked=new Error(inspection.message);blocked.code=inspection.reasonCode;blocked.inspection=E.clone(inspection);throw blocked;}
+        var layer=project.layers.find(function(item){return item.id===layerId;}),context=E.clone(args.context||{});
+        if(args.seed!==undefined&&context.seed===undefined)context.seed=args.seed;
+        if(context.seed===undefined)context.seed=((Number(project.seed)||1)+7919)>>>0;
+        if(context.sceneFamily===undefined&&project.sceneRecipe)context.sceneFamily=project.sceneRecipe.family;
+        var result=E.regenerateSubtree(layer,nodeId,context);
+        project.seed=result.seed||context.seed;
+        if(layer.source&&layer.source.slotId&&project.sceneRecipe)project.sceneRecipe.seed=project.seed;
+        selectedLayer=layer.id;selectedNodeId=nodeId;selectedNodeIds=[nodeId];
+        commit("GENERATED SUBTREE REGENERATED");
+        return {applied:true,layerId:layer.id,nodeId:nodeId,seed:project.seed,sourceType:layer.source&&layer.source.type,
+          generatorId:layer.source&&layer.source.generatorId||null,slotId:layer.source&&layer.source.slotId||null};
+      }
+      var layer=activeEditableLayer();
+      if(command==="nudge"){var dx=Number(args.dx),dy=Number(args.dy);if(!Number.isFinite(dx)||!Number.isFinite(dy))throw Error("Nudge requires finite dx and dy values");if(!layer)return false;var nodes=selectedObjects(layer).filter(function(node){return !node.locked;});if(!nodes.length)return false;nodes.forEach(function(node){translateNodeDocument(layer,node.nodeId,dx,dy);});commit("OBJECTS NUDGED");return true;}
+      if(!layer)throw Error("No active layer");
+      if(command==="duplicate"){keyboardDuplicate(layer);return true;}
+      if(command==="delete"){keyboardDelete(layer);return true;}
+      if(command==="group"){keyboardGroup(layer);return true;}
+      if(command==="ungroup"){keyboardUngroup(layer);return true;}
+      throw Error("Unsupported adapter command: "+command);
+    }
+    root.SVGComposerAdapter={
+      contractVersion:adapterContractVersion,capabilitySchemaVersion:1,projectSchemaVersion:1,format:"ELI-LAB-SVG-COMPOSER",
+      getProject:function(){return E.clone(project);},getTemplateProject:createTemplateProject,getExportSvg:serializeExportSvg,
+      replaceProject:function(data){openProject(data);return E.clone(project);},
+      validateProject:function(data){try{E.validateProject(data);return{valid:true,errors:[]};}catch(error){return{valid:false,errors:[String(error&&error.message||error)]};}},
+      getDocumentInfo:function(){return{id:project.id,name:project.name,width:project.document.width,height:project.document.height,viewBox:E.clone(project.document.viewBox),palette:project.palette,layerCount:project.layers.length,definitionCount:project.definitions.length,pipelineStageCount:project.pipeline.length};},
+      getLayerSummaries:function(){return project.layers.map(function(layer,index){return{id:layer.id,name:layer.name,kind:layer.kind,index:index,visible:layer.visible!==false,locked:!!layer.locked,opacity:layer.opacity};});},
+      getCapabilities:function(){return ["editable-svg-tree","layer-stack","versioned-pipeline","procedural-generators","multi-object-transform","arrangement","keyboard-editing","object-state","project-json","reusable-templates","svg-import-export","png-export","project-validation","document-inspection","layer-summaries","subtree-regeneration","regeneration-inspection","compatibility-report"];},
+      getCapabilityManifest:getAdapterCapabilityManifest,inspectSubtreeRegeneration:inspectAdapterRegeneration,
+      getCompatibilityReport:compatibilityReport,
+      getSelection:function(){return{layerId:selectedLayer,nodeIds:selectedNodeIds.slice()};},
+      dispatch:dispatchAdapterCommand,exportSvg:function(){exportSvg();},exportPng:function(){exportPng();}
+    };
   }
   init();
 })(globalThis);
