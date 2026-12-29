@@ -153,6 +153,11 @@
       "id": "svg.non-generated-subtree",
       "handling": "unsupported",
       "reason": "Imported SVG and non-semantic scene extras have no procedural source for regeneration."
+    },
+    {
+      "id": "svg.editor-selection",
+      "handling": "preserved-extension",
+      "reason": "Selection is editor-session state, not document content, and is not included in portable interchange fixtures."
     }
   ],
   "identity": {
