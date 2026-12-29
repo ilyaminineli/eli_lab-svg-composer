@@ -291,9 +291,9 @@
         var context={width:project.document.width,height:project.document.height,seed:seed,palette:project.palette,
           sceneFamily:project.sceneRecipe&&project.sceneRecipe.family};
         try{
-          var inspection=root.SVGComposerAdapter.inspectSubtreeRegeneration({layerId:layer.id,nodeId:selectedNodeId,context:context});
+          var inspection=globalThis.SVGComposerAdapter.inspectSubtreeRegeneration({layerId:layer.id,nodeId:selectedNodeId,context:context});
           if(!inspection.supported){toast("REGENERATION UNAVAILABLE: "+inspection.message);return;}
-          root.SVGComposerAdapter.dispatch("regenerate-subtree",{layerId:layer.id,nodeId:selectedNodeId,context:context});
+          globalThis.SVGComposerAdapter.dispatch("regenerate-subtree",{layerId:layer.id,nodeId:selectedNodeId,context:context});
           $("#seed-input").value=project.seed;
         }catch(error){toast("REGENERATION UNAVAILABLE: "+error.message);}
       });
