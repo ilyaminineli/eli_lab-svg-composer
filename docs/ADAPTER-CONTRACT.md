@@ -1,6 +1,6 @@
 # SVG Composer Adapter Contract
 
-Status: adapter inspection and validation, C0.20 (contract 1.1.0). This document describes the stable boundary offered by the standalone editor; it is not an implementation of the HENKEI adapter.
+Status: versioned adapter compatibility surface, C0.23 (contract 1.2.0; capability schema 1). This document describes the stable boundary offered by the standalone editor; it is not an implementation of the HENKEI adapter.
 
 ## Ownership
 
@@ -13,17 +13,17 @@ Status: adapter inspection and validation, C0.20 (contract 1.1.0). This document
 
 The browser runtime exposes `globalThis.SVGComposerAdapter`:
 
-- `contractVersion`, `format`: contract and project-format identifiers.
+- `contractVersion`, `capabilitySchemaVersion`, `projectSchemaVersion`, `format`: explicit contract, capability-manifest, project-schema and project-format identifiers.
 - `getProject()`: returns a deep clone; callers cannot mutate the live document through this method.
 - `replaceProject(document)`: validates and replaces the active standalone project.
-- `getCapabilities()`: returns supported capability identifiers.
+- `getCapabilities()`: legacy string capability names retained for existing clients.\n- `getCapabilityManifest()`: returns a detached, versioned manifest of stable feature IDs, feature versions, implementation status, scope and limitations.
 - `getTemplateProject()`: returns a reusable template copy with a fresh identity and reset provenance.
 - `getExportSvg()`: returns a clean, serialized SVG snapshot without editor overlays.
 - `getSelection()`: returns active layer and selected object IDs.
 - `dispatch(command, args)`: routes supported edit/history commands through the editor's existing history path.
 - `exportSvg()`: invokes the standalone SVG delivery action.
 
-Supported dispatch commands: `undo`, `redo`, `duplicate`, `delete`, `group`, `ungroup`, `nudge` (`{dx,dy}`).
+Supported dispatch commands: `undo`, `redo`, `duplicate`, `delete`, `group`, `ungroup`, `nudge` (`{dx,dy}`), and `regenerate-subtree` (`{layerId, nodeId, seed?, context?}`). Regeneration dispatch returns an applied result and commits through the existing standalone history path.
 
 ## Translation requirements for a future adapter
 
@@ -48,23 +48,42 @@ Supported dispatch commands: `undo`, `redo`, `duplicate`, `delete`, `group`, `un
 Both delivery methods serialize the evaluated artboard through a clean export snapshot. Selection overlays, path-editing controls, and editor-only data attributes are excluded. PNG rasterization is browser-backed and remains an explicit output operation; it is not persisted project state.
 
 
-## Contract 1.1.0 — inspection and preflight
+## Contract 1.1.0 — inspection and preflight (retained)
 
-The adapter additionally exposes:
+The adapter continues to expose:
 
 - `validateProject(document)`: returns `{ valid, errors }`; does not replace or mutate the active project.
 - `getDocumentInfo()`: returns document identity, dimensions, viewBox, palette and aggregate layer/definition/pipeline counts.
 - `getLayerSummaries()`: returns ordered, detached layer summaries (identity, name, kind, index, visibility, lock and opacity). It does not expose editable tree references.
 
-`dispatch("undo")` and `dispatch("redo")` do not require an active editable layer. `dispatch("nudge", { dx, dy })` requires finite numeric deltas, uses document-space translation and returns `false` when there is no unlocked selected object to change. Other supported command names and ownership rules are unchanged.
+`dispatch("undo")` and `dispatch("redo")` do not require an active editable layer. `dispatch("nudge", { dx, dy })` requires finite numeric deltas, uses document-space translation and returns `false` when there is no unlocked selected object to change. Existing names and result behavior remain compatible.
 
-Host adapters should treat these inspection results as snapshots, not subscriptions. The host must still route edits through `dispatch` or a future explicitly versioned command surface; it must not mutate returned objects and expect the live editor to change.
+## Contract 1.2.0 — regeneration and compatibility
 
+The 1.2.0 facade adds explicit version fields: `contractVersion: "1.2.0"`, `capabilitySchemaVersion: 1` and `projectSchemaVersion: 1`. The structured capability manifest is returned by `getCapabilityManifest()`; its feature IDs and per-feature versions are stable identifiers. The older `getCapabilities()` string list remains available for clients that already consume it.
 
-## Contract evolution and companion milestone
+`inspectSubtreeRegeneration({ layerId, nodeId, context })` is a non-mutating preflight. Its report includes `supported`, `status`, `reasonCode`, generator/scene source provenance, the selected tree path and the promises that can be made about identity and sibling preservation. Important reason codes include:
 
-The standalone facade remains contract 1.1.0 and is not itself a HENKEI transaction adapter. The I1.1 capability manifest is published at `interchange/capabilities.json`; its source-pinned editable vector fixture is `interchange/fixtures/vector-tree-v1.json`. These files define stable feature IDs, source schema/version provenance and explicit limitations without adding a HENKEI runtime dependency. The adapter still lacks a transaction handshake, change subscription, typed definition export and complete loss report.
+- `ready`: the selected source path can be mapped safely.
+- `unsupported-source`, `unknown-generator`, `unsupported-scene-slot`: no usable procedural source exists.
+- `layer-locked`, `node-locked`, `slot-locked`: edit is blocked by the source's lock state.
+- `node-not-found`, `topology-mismatch`, `unmappable-subtree`: selected identity cannot be mapped safely.
 
+`dispatch("regenerate-subtree", { layerId, nodeId, seed?, context? })` uses that preflight, applies the existing engine operation, and commits through the editor's existing undo/redo history. It does not return a mutable tree reference. Imported SVG layers and non-semantic scene extras are explicitly unsupported. If ancestor sibling topology changes between source and generated output, the operation is rejected without changing the project. The selected node identity is retained when supported; descendant IDs/editor state are transferred only where child structure and tag order are compatible.
+
+`getCompatibilityReport(document?)` returns validation and three explicit semantic buckets:
+
+- `preserved`: semantics retained as source extensions but not translated into another renderer's model, such as standalone SVG filter stages and scene grammar metadata.
+- `lossy`: semantics whose content remains available but whose geometric equivalence is approximate, such as font-dependent text metrics.
+- `rejected`: active or external SVG content excluded by the safe import boundary.
+
+The report states that it does not establish HENKEI-native editability or add a HENKEI runtime dependency. It is a source-side compatibility description, not a completed HENKEI conversion result.
+
+## Contract evolution and portable fixtures
+
+The versioned capability manifest is published at `interchange/capabilities.json`. Portable fixtures cover the baseline editable vector tree, nested groups/paths/transforms and local definitions, seeded generator output and selective-regeneration compatibility, and ordered preset-stage descriptors. Each fixture declares source revision, project and adapter schema versions, stable source identities, and `preserved`/`lossy`/`rejected` buckets. Tests validate the fixtures using this repository's own engine/object model and Chromium acceptance suite; they do not import HENKEI code.
+
+The adapter still does not provide a transaction handshake, change subscription, typed definition export or a native HENKEI lossless mapping. A future host must use its own project/session and history APIs.
 The HENKEI integration sequence begins with I0/I1 in [HENKEI's Cross-Project Integration Roadmap](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/CROSS_PROJECT_INTEGRATION.md). SVG Composer remains independent: it does not gain a HENKEI runtime dependency, and HENKEI-side translation remains responsible for mapping supported content into ELIHK and HENKEI commands. Contract tests must continue to run in this repository alone.
 
 
