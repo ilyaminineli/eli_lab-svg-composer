@@ -177,6 +177,53 @@
   app.redo();
   if(JSON.stringify(find(app.getProject().layers[0].tree,regenTargetId).attrs)===regenAttrsBefore)throw Error("subtree regeneration was not redoable");
 
+  var adapter=win.SVGComposerAdapter;
+  if(adapter.contractVersion!=="1.2.0"||adapter.capabilitySchemaVersion!==1||adapter.projectSchemaVersion!==1)throw Error("adapter contract/schema versions are not explicit");
+  var capabilityManifest=adapter.getCapabilityManifest(),capabilityIds=capabilityManifest.features.map(function(feature){return feature.id;});
+  ["svg.regeneration.subtree","svg.regeneration.inspection","svg.compatibility-report"].forEach(function(id){if(capabilityIds.indexOf(id)<0)throw Error("adapter capability manifest is missing "+id);});
+  if(capabilityManifest.schemaVersion!==1||capabilityManifest.contractVersion!=="1.2.0")throw Error("adapter capability manifest version mismatch");
+  var beforeAdapterInspect=JSON.stringify(adapter.getProject()),adapterInspection=adapter.inspectSubtreeRegeneration({
+    layerId:regenAfterLayer.id,nodeId:regenTargetId,context:{width:900,height:600,seed:regenAfter.seed+1}
+  });
+  if(!adapterInspection.supported||adapterInspection.reasonCode!=="ready")throw Error("adapter preflight rejected a compatible generated subtree: "+JSON.stringify(adapterInspection));
+  if(JSON.stringify(adapter.getProject())!==beforeAdapterInspect)throw Error("adapter regeneration inspection mutated the active project");
+  var adapterMutation=adapter.dispatch("regenerate-subtree",{layerId:regenAfterLayer.id,nodeId:regenTargetId,seed:regenAfter.seed+1,
+    context:{width:900,height:600,density:4,complexity:5,palette:"mono"}});
+  if(!adapterMutation.applied||adapterMutation.nodeId!==regenTargetId)throw Error("adapter regeneration dispatch did not report its applied edit");
+  var adapterEdited=adapter.getProject(),adapterEditedLayer=adapterEdited.layers.find(function(layer){return layer.id===regenAfterLayer.id;});
+  if(!find(adapterEditedLayer.tree,regenTargetId))throw Error("adapter regeneration lost the stable selected node identity");
+  var adapterSvg=new win.DOMParser().parseFromString(adapter.getExportSvg(),"image/svg+xml");
+  if(adapterSvg.querySelector("parsererror")||adapterSvg.querySelector("[data-node-id],[data-layer-id],[data-pipeline-stage]"))throw Error("adapter clean export retained editor-only content");
+  adapter.dispatch("undo");
+  if(JSON.stringify(find(adapter.getProject().layers[0].tree,regenTargetId).attrs)!==JSON.stringify(find(regenAfterLayer.tree,regenTargetId).attrs))throw Error("adapter regeneration was not routed through undo history");
+  adapter.dispatch("redo");
+  if(!find(adapter.getProject().layers[0].tree,regenTargetId))throw Error("adapter regeneration redo lost the selected node");
+
+  var topologyLayer=win.SVGComposerEngine.generate("modular-grid",{width:900,height:600,seed:3,density:2,complexity:5,palette:"mono"}),topologyCounter=0;
+  win.SVGComposerEngine.walkTree(topologyLayer.tree,function(item){item.nodeId=item.nodeId||"adapter-topology-"+(++topologyCounter);});
+  var topologyProject=win.SVGComposerEngine.createProject();topologyProject.document.width=900;topologyProject.document.height=600;topologyProject.document.viewBox=[0,0,900,600];topologyProject.layers=[topologyLayer];
+  app.openProject(topologyProject);var topologyNodeId=topologyLayer.tree.children[0].nodeId,topologyBefore=JSON.stringify(app.getProject());
+  var topologyReport=adapter.inspectSubtreeRegeneration({layerId:topologyLayer.id,nodeId:topologyNodeId,context:{width:900,height:600,seed:4,density:10,complexity:5}});
+  if(topologyReport.supported||topologyReport.reasonCode!=="topology-mismatch")throw Error("adapter did not explicitly report incompatible generated topology: "+JSON.stringify(topologyReport));
+  if(JSON.stringify(app.getProject())!==topologyBefore)throw Error("incompatible adapter preflight modified the project");
+  var rejectedDispatch=false;try{adapter.dispatch("regenerate-subtree",{layerId:topologyLayer.id,nodeId:topologyNodeId,context:{width:900,height:600,seed:4,density:10,complexity:5}});}catch(error){rejectedDispatch=error.code==="topology-mismatch";}
+  if(!rejectedDispatch||JSON.stringify(app.getProject())!==topologyBefore)throw Error("adapter dispatched an incompatible regeneration instead of rejecting it");
+
+  var reportProject=win.SVGComposerEngine.createProject();
+  reportProject.layers=[{id:"compat-report-layer",name:"Compatibility report",kind:"vector",visible:true,locked:false,opacity:1,
+    transform:{x:0,y:0,rotation:0,scaleX:1,scaleY:1},bounds:{x:0,y:0,width:100,height:80},
+    tree:{tag:"g",nodeId:"compat-report-root",attrs:{},children:[
+      {tag:"text",nodeId:"compat-report-text",attrs:{x:0,y:20,"font-size":12},text:"REPORT",children:[]},
+      {tag:"image",nodeId:"compat-report-external",attrs:{href:"https://example.invalid/asset.svg",x:0,y:0,width:10,height:10},children:[]}
+    ]},source:{type:"fixture"}}];
+  reportProject.pipeline=[win.SVGComposerEngine.createStage("print-grain")];
+  reportProject.sceneRecipe={family:"fixture-family",slots:[],assemblies:[]};
+  var compatibility=adapter.getCompatibilityReport(reportProject);
+  if(compatibility.schemaVersion!==1||compatibility.contractVersion!=="1.2.0"||compatibility.henkeiRuntimeDependency!==false||compatibility.henkeiNativeEditabilityClaim!==false)throw Error("compatibility report boundary is incomplete");
+  [["preserved","svg.pipeline-presets"],["preserved","svg.semantic-scene-grammar"],["lossy","svg.text-metrics"],["rejected","svg.external-resource-reference"]].forEach(function(pair){
+    if(!compatibility.unsupported[pair[0]].some(function(item){return item.id===pair[1];}))throw Error("compatibility report omitted "+pair[1]+" from "+pair[0]);
+  });
+
   var workflowEngine=win.SVGComposerEngine,renderProject=workflowEngine.createProject();
   renderProject.document.width=640;renderProject.document.height=360;renderProject.document.viewBox=[0,0,640,360];
   renderProject.layers=workflowEngine.generators.map(function(generator){return workflowEngine.generate(generator.id,{width:640,height:360,seed:81273,density:3,complexity:4,palette:"mineral"});});
@@ -196,7 +243,7 @@
     await new Promise(function(resolve,reject){var started=Date.now();function poll(){if(pngOutput){resolve();return;}if(Date.now()-started>4000){reject(Error("PNG export did not produce a raster blob"));return;}win.setTimeout(poll,25);}poll();});
   }finally{win.URL.createObjectURL=originalCreateObjectURL;win.HTMLAnchorElement.prototype.click=originalAnchorClick;}
   if(!pngOutput||pngOutput.type!=="image/png"||pngOutput.size===0||!(/\.png$/i).test(downloadName))throw Error("PNG export produced an empty or incorrectly named raster result");
-  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: C0.21 geometry/hierarchy/definitions round trips; C0.22 generator-aware subtree regeneration with identity and undo/redo; all generators and preset filters; clean SVG and PNG export."
+  clearTimeout(timer);body.dataset.acceptance="PASS";body.textContent="PASS: C0.21 geometry/hierarchy/definitions round trips; C0.22 subtree regeneration; C0.23 versioned adapter capabilities, inspection/dispatch, compatibility report and portable workflow fixtures; all generators and preset filters; clean SVG and PNG export."
 
  }catch(error){clearTimeout(timer);body.dataset.acceptance="FAIL";body.textContent="FAIL: "+(error&&error.stack||error);}});
 })();
