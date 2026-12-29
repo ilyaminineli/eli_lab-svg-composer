@@ -199,9 +199,11 @@ The standalone SVG Composer remains the primary home for vector-authoring develo
 
 ### C0.23 — HENKEI adapter compatibility fixtures
 
-- [ ] Extend SVGComposerAdapter capability discovery with stable feature identifiers and explicit contract/schema versions.
-- [ ] Publish portable fixtures for nested paths/groups/transforms, definitions/references, seeded generator output and preset-stage descriptors.
-- [ ] Test clean export, identity preservation and explicit unsupported-feature reporting without importing HENKEI code.
-- [ ] Keep this contract backward-compatible where practical; document intentional breaking changes.
+- [x] Extend SVGComposerAdapter capability discovery with stable feature identifiers and explicit contract/schema versions; retain the legacy string capability list.
+- [x] Publish source-pinned fixtures for nested paths/groups/transforms, local definitions/references, seeded generator regeneration and ordered preset-stage descriptors.
+- [x] Test clean SVG export, stable source identity, non-mutating regeneration preflight, history-routed regeneration and explicit preserved/lossy/rejected feature reporting.
+- [x] Keep project schema 1 and existing inspection methods compatible; introduce adapter contract 1.2.0 and capability schema 1 without importing HENKEI code.
+
+The standalone adapter contract is now **1.2.0** (capability schema 1; project schema remains 1). It exposes the versioned capability manifest, read-only selective-regeneration inspection, history-routed regeneration dispatch and a compatibility report with explicit preserved/lossy/rejected semantics. Portable fixtures are maintained under `interchange/fixtures/`; their source revisions are pinned in the capability manifest. See [docs/ADAPTER-CONTRACT.md](docs/ADAPTER-CONTRACT.md) for the reason codes and mapping boundary.
 
 **Integration boundary:** HENKEI's I0/I1 audit and contract work may proceed in parallel. Native HENKEI VECTOR adoption is scheduled under I2 in the [HENKEI Cross-Project Integration Roadmap](https://github.com/ilyaminineli/eli_lab-henkei/blob/main/docs/CROSS_PROJECT_INTEGRATION.md). SVG Composer remains independently runnable and owns its editor shell, .elisc workflow, generator/preset engine and local recovery. HENKEI owns ELIHK, its scene graph, command/history and canonical renderer after integration. No direct HENKEI dependency or second HENKEI project store is introduced here.
