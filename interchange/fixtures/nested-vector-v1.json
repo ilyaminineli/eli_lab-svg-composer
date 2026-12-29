@@ -1,0 +1,383 @@
+{
+  "format": "ELI-LAB-CROSS-PROJECT-FIXTURE",
+  "formatVersion": 1,
+  "fixtureId": "svg-composer.nested-vector.v1",
+  "source": {
+    "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
+    "revision": "d2d811886e7d68257dbca17e01b6d62e90257e68",
+    "projectFormat": "ELI-LAB-SVG-COMPOSER",
+    "projectSchemaVersion": 1,
+    "adapterContractVersion": "1.2.0",
+    "adapterCapabilitySchemaVersion": 1
+  },
+  "capabilities": [
+    {
+      "id": "svg.editable-tree",
+      "version": 1
+    },
+    {
+      "id": "svg.layers",
+      "version": 1
+    },
+    {
+      "id": "svg.definitions-references",
+      "version": 1
+    },
+    {
+      "id": "svg.path-editing",
+      "version": 1
+    }
+  ],
+  "entities": [
+    {
+      "kind": "project",
+      "sourceId": "nested-project-001"
+    },
+    {
+      "kind": "layer",
+      "sourceId": "nested-layer-main",
+      "ownerSourceId": "nested-project-001"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-root",
+      "ownerSourceId": "nested-layer-main"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-outer",
+      "ownerSourceId": "nested-node-root"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-inner",
+      "ownerSourceId": "nested-node-outer"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-path",
+      "ownerSourceId": "nested-node-inner"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-use",
+      "ownerSourceId": "nested-node-inner"
+    },
+    {
+      "kind": "svg-node",
+      "sourceId": "nested-node-label",
+      "ownerSourceId": "nested-node-outer"
+    },
+    {
+      "kind": "svg-definition",
+      "sourceId": "nested-def-gradient",
+      "ownerSourceId": "nested-project-001"
+    },
+    {
+      "kind": "svg-definition",
+      "sourceId": "nested-def-marker",
+      "ownerSourceId": "nested-project-001"
+    },
+    {
+      "kind": "svg-definition",
+      "sourceId": "nested-def-symbol",
+      "ownerSourceId": "nested-project-001"
+    },
+    {
+      "kind": "svg-definition-node",
+      "sourceId": "nested-gradient-stop-a",
+      "ownerSourceId": "nested-def-gradient"
+    },
+    {
+      "kind": "svg-definition-node",
+      "sourceId": "nested-gradient-stop-b",
+      "ownerSourceId": "nested-def-gradient"
+    },
+    {
+      "kind": "svg-definition-node",
+      "sourceId": "nested-marker-path",
+      "ownerSourceId": "nested-def-marker"
+    },
+    {
+      "kind": "svg-definition-node",
+      "sourceId": "nested-symbol-path",
+      "ownerSourceId": "nested-def-symbol"
+    }
+  ],
+  "assets": [],
+  "unsupported": {
+    "preserved": [
+      {
+        "featureId": "svg.pipeline-presets",
+        "reason": "SVG filter stages remain an SVG Composer extension unless explicitly translated."
+      }
+    ],
+    "lossy": [
+      {
+        "featureId": "svg.text-metrics",
+        "reason": "Text remains editable, but font metrics and bounds are renderer-dependent."
+      }
+    ],
+    "rejected": [
+      {
+        "featureId": "svg.external-resource-reference",
+        "reason": "External href and CSS url() targets are rejected."
+      },
+      {
+        "featureId": "svg.active-or-unsupported-content",
+        "reason": "Active content and out-of-allowlist elements are rejected."
+      }
+    ]
+  },
+  "payload": {
+    "format": "ELI-LAB-SVG-COMPOSER",
+    "formatVersion": 1,
+    "schemaVersion": 1,
+    "id": "nested-project-001",
+    "name": "Nested Vector Compatibility Fixture",
+    "document": {
+      "width": 640,
+      "height": 360,
+      "background": "#101010",
+      "transparent": false,
+      "viewBox": [
+        0,
+        0,
+        640,
+        360
+      ]
+    },
+    "seed": 2468,
+    "palette": "mono",
+    "generatorSettings": {
+      "density": 5,
+      "complexity": 6
+    },
+    "layers": [
+      {
+        "id": "nested-layer-main",
+        "name": "Nested Vector",
+        "kind": "vector",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "bounds": {
+          "x": 60,
+          "y": 40,
+          "width": 520,
+          "height": 280
+        },
+        "tree": {
+          "tag": "g",
+          "nodeId": "nested-node-root",
+          "attrs": {
+            "transform": "translate(12 8)"
+          },
+          "children": [
+            {
+              "tag": "g",
+              "nodeId": "nested-node-outer",
+              "attrs": {
+                "transform": "rotate(4 320 180)",
+                "fill": "none"
+              },
+              "children": [
+                {
+                  "tag": "g",
+                  "nodeId": "nested-node-inner",
+                  "attrs": {
+                    "transform": "scale(1.1 0.9)"
+                  },
+                  "children": [
+                    {
+                      "tag": "path",
+                      "nodeId": "nested-node-path",
+                      "attrs": {
+                        "d": "M 64 180 C 150 24 470 336 576 180 A 18 12 22 0 1 596 190",
+                        "fill": "none",
+                        "stroke": "url(#nested-def-gradient)",
+                        "stroke-width": 8,
+                        "marker-end": "url(#nested-def-marker)"
+                      },
+                      "children": []
+                    },
+                    {
+                      "tag": "use",
+                      "nodeId": "nested-node-use",
+                      "attrs": {
+                        "href": "#nested-def-symbol",
+                        "transform": "translate(32 18)"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "tag": "text",
+                  "nodeId": "nested-node-label",
+                  "attrs": {
+                    "x": 80,
+                    "y": 310,
+                    "fill": "#d0a46d",
+                    "font-size": 18,
+                    "font-family": "serif"
+                  },
+                  "text": "NESTED VECTOR / 001",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "pipeline": [
+      {
+        "id": "nested-stage-grain",
+        "type": "print-grain",
+        "version": 1,
+        "enabled": true,
+        "intensity": 25,
+        "parameters": {},
+        "scope": {
+          "type": "all-layers"
+        }
+      }
+    ],
+    "definitions": [
+      {
+        "tag": "linearGradient",
+        "attrs": {
+          "id": "nested-def-gradient",
+          "x1": "0%",
+          "y1": "0%",
+          "x2": "100%",
+          "y2": "0%"
+        },
+        "children": [
+          {
+            "tag": "stop",
+            "nodeId": "nested-gradient-stop-a",
+            "attrs": {
+              "offset": "0%",
+              "stop-color": "#b5ce82"
+            },
+            "children": []
+          },
+          {
+            "tag": "stop",
+            "nodeId": "nested-gradient-stop-b",
+            "attrs": {
+              "offset": "100%",
+              "stop-color": "#d0a46d"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "marker",
+        "attrs": {
+          "id": "nested-def-marker",
+          "markerWidth": "10",
+          "markerHeight": "10",
+          "refX": "8",
+          "refY": "5",
+          "orient": "auto"
+        },
+        "children": [
+          {
+            "tag": "path",
+            "nodeId": "nested-marker-path",
+            "attrs": {
+              "d": "M0 0 L10 5 L0 10 Z",
+              "fill": "#d0a46d"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "symbol",
+        "attrs": {
+          "id": "nested-def-symbol",
+          "viewBox": "0 0 32 32"
+        },
+        "children": [
+          {
+            "tag": "path",
+            "nodeId": "nested-symbol-path",
+            "attrs": {
+              "d": "M0 0 L32 16 L0 32 Z",
+              "fill": "#d0a46d"
+            },
+            "children": []
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "createdAt": "2026-12-29T00:00:00.000Z",
+      "modifiedAt": "2026-12-29T00:00:00.000Z",
+      "provenance": "C0.23 nested vector fixture"
+    }
+  },
+  "expected": {
+    "identityPreserved": [
+      "nested-project-001",
+      "nested-layer-main",
+      "nested-node-root",
+      "nested-node-outer",
+      "nested-node-inner",
+      "nested-node-path",
+      "nested-node-use",
+      "nested-node-label",
+      "nested-def-gradient",
+      "nested-def-marker",
+      "nested-def-symbol",
+      "nested-gradient-stop-a",
+      "nested-gradient-stop-b",
+      "nested-marker-path",
+      "nested-symbol-path"
+    ],
+    "hierarchy": [
+      "nested-node-root",
+      "nested-node-outer",
+      "nested-node-inner",
+      "nested-node-path"
+    ],
+    "transforms": [
+      "translate(12 8)",
+      "rotate(4 320 180)",
+      "scale(1.1 0.9)"
+    ],
+    "references": [
+      {
+        "fromSourceId": "nested-node-path",
+        "relation": "svg-url-fragment:stroke",
+        "toSourceId": "nested-def-gradient"
+      },
+      {
+        "fromSourceId": "nested-node-path",
+        "relation": "url-fragment:marker-end",
+        "toSourceId": "nested-def-marker"
+      },
+      {
+        "fromSourceId": "nested-node-use",
+        "relation": "href-fragment",
+        "toSourceId": "nested-def-symbol"
+      }
+    ],
+    "export": {
+      "cleanSvg": true,
+      "editorAttributesAbsent": true
+    }
+  }
+}
