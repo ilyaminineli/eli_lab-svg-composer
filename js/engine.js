@@ -419,44 +419,78 @@
     }
     return next;
   }
-  function regenerateSubtree(layer,nodeId,options){
+  function prepareSubtreeRegeneration(layer,nodeId,options){
     options=options||{};
-    if(!layer||!layer.tree||!nodeId)throw new Error("A generated layer and selected node are required.");
-    if(layer.locked)throw new Error("Cannot regenerate a locked layer.");
+    function rejected(reasonCode,message,details){
+      return Object.assign({supported:false,status:"unsupported",reasonCode:reasonCode,message:message,
+        layerId:layer&&layer.id||null,nodeId:nodeId||null,preservesSelectedNodeIdentity:false,
+        preservesCompatibleDescendantIdentity:false,leavesUnrelatedSiblingsUntouched:true},details||{});
+    }
+    if(!layer||!layer.tree||!nodeId)return {inspection:rejected("invalid-target","A generated layer and selected node are required.")};
+    if(layer.locked)return {inspection:rejected("layer-locked","Cannot regenerate a locked layer.")};
     var source=layer.source||{},family=source.family||options.sceneFamily,generatedLayer=null,sourceParameters=source.parameters||{};
     var raw={width:options.width||source.width,height:options.height||source.height,seed:options.seed,
       density:options.density===undefined?sourceParameters.density:options.density,
       complexity:options.complexity===undefined?sourceParameters.complexity:options.complexity,
       palette:options.palette||source.palette};
-    if(source.type==="generator"&&source.generatorId){
-      generatedLayer=generate(source.generatorId,raw);
-    }else if(source.slotId&&family){
-      var scene=generateScene(family,raw);
-      generatedLayer=scene.layers.find(function(candidate){return candidate.source&&candidate.source.slotId===source.slotId;})||null;
-      if(!generatedLayer)throw new Error("The scene generator does not produce this semantic slot.");
-    }else{
-      throw new Error("This object has no supported generator source.");
+    try{
+      if(source.type==="generator"&&source.generatorId){
+        generatedLayer=generate(source.generatorId,raw);
+      }else if(source.type==="scene-assembly"&&source.slotId&&family){
+        var scene=generateScene(family,raw);
+        generatedLayer=scene.layers.find(function(candidate){return candidate.source&&candidate.source.slotId===source.slotId;})||null;
+        if(!generatedLayer)return {inspection:rejected("unsupported-scene-slot","The scene generator does not produce this semantic slot.",{family:family,slotId:source.slotId})};
+      }else{
+        return {inspection:rejected("unsupported-source","This object has no supported generator source.",{sourceType:source.type||"unknown",slotId:source.slotId||null})};
+      }
+    }catch(error){
+      var unknownGenerator=source.type==="generator"&&/Unknown generator/.test(String(error&&error.message));
+      return {inspection:rejected(unknownGenerator?"unknown-generator":"generation-failed",String(error&&error.message||error),{
+        generatorId:source.generatorId||null,family:family||null,slotId:source.slotId||null
+      })};
     }
     var oldPath=treePathToNode(layer.tree,nodeId);
-    if(!oldPath)throw new Error("Selected object is no longer in the generated tree.");
+    if(!oldPath)return {inspection:rejected("node-not-found","Selected object is no longer in the generated tree.",{generatorId:source.generatorId||null,family:family||null,slotId:source.slotId||null})};
     var oldParent=layer.tree,freshParent=generatedLayer.tree;
     for(var pathIndex=0;pathIndex<oldPath.length;pathIndex++){
       if(!oldParent||!freshParent||!Array.isArray(oldParent.children)||!Array.isArray(freshParent.children)||
         oldParent.children.length!==freshParent.children.length||
         !oldParent.children.every(function(child,index){return child.tag===freshParent.children[index].tag;})){
-        throw new Error("This generator changed sibling structure; selective regeneration is not safe at this object depth.");
+        return {inspection:rejected("topology-mismatch","This generator changed sibling structure; selective regeneration is not safe at this object depth.",{
+          path:oldPath.slice(),generatorId:source.generatorId||null,family:family||null,slotId:source.slotId||null,
+          preservesSelectedNodeIdentity:false
+        })};
       }
       oldParent=oldParent.children[oldPath[pathIndex]];
       freshParent=freshParent.children[oldPath[pathIndex]];
     }
     var oldNode=nodeAtPath(layer.tree,oldPath),freshNode=nodeAtPath(generatedLayer.tree,oldPath);
-    if(!oldNode||!freshNode)throw new Error("This generator cannot map the selected subtree at its current structure.");
+    if(!oldNode||!freshNode)return {inspection:rejected("unmappable-subtree","This generator cannot map the selected subtree at its current structure.",{path:oldPath.slice()})};
+    return {
+      layer:layer,source:source,generatedLayer:generatedLayer,path:oldPath,oldNode:oldNode,freshNode:freshNode,
+      inspection:{
+        supported:true,status:"supported",reasonCode:"ready",message:"The selected generated subtree can be replaced safely.",
+        layerId:layer.id||null,nodeId:nodeId,path:oldPath.slice(),sourceType:source.type,
+        generatorId:source.generatorId||null,family:family||null,slotId:source.slotId||null,
+        generatorVersion:source.generatorVersion||1,seed:Number(raw.seed)||1,
+        preservesSelectedNodeIdentity:true,preservesCompatibleDescendantIdentity:true,
+        leavesUnrelatedSiblingsUntouched:true,editableTreeOutput:true
+      }
+    };
+  }
+  function inspectSubtreeRegeneration(layer,nodeId,options){
+    return clone(prepareSubtreeRegeneration(layer,nodeId,options).inspection);
+  }
+  function regenerateSubtree(layer,nodeId,options){
+    var prepared=prepareSubtreeRegeneration(layer,nodeId,options),report=prepared.inspection;
+    if(!report.supported){var error=new Error(report.message);error.code=report.reasonCode;error.inspection=clone(report);throw error;}
+    var oldPath=prepared.path,oldNode=prepared.oldNode,freshNode=prepared.freshNode,generatedLayer=prepared.generatedLayer,source=prepared.source;
     transferNodeIdentity(oldNode,freshNode,true);
     if(oldPath.length===0){
       layer.tree=freshNode;
     }else{
       var parent=nodeAtPath(layer.tree,oldPath.slice(0,-1));
-      if(!parent||!Array.isArray(parent.children))throw new Error("Generated subtree parent is unavailable.");
+      if(!parent||!Array.isArray(parent.children)){var parentError=new Error("Generated subtree parent is unavailable.");parentError.code="unmappable-subtree";throw parentError;}
       parent.children[oldPath[oldPath.length-1]]=freshNode;
     }
     if(oldPath.length===0){
@@ -470,7 +504,7 @@
       layer.source.editable=true;
       if(source.recipeId)layer.source.recipeId=source.recipeId;
     }
-    return {layer:layer,node:freshNode,nodeId:freshNode.nodeId,path:oldPath,seed:layer.source.seed};
+    return {layer:layer,node:freshNode,nodeId:freshNode.nodeId,path:oldPath,seed:layer.source.seed,inspection:clone(report)};
   }
   function validateSceneRecipe(recipe){
     if(!recipe||recipe.format!=="ELI-LAB-SCENE-RECIPE"||recipe.formatVersion!==1||recipe.schemaVersion!==1)throw new Error("Unsupported scene recipe format.");
@@ -730,7 +764,7 @@
   root.SVGComposerEngine={
     id:id,clone:clone,random:random,node:node,group:group,palettes:palettes,
     generators:Object.keys(generators).map(function(key){return generators[key];}),
-    generate:generate,regenerateSubtree:regenerateSubtree,getWorkflowManifest:getWorkflowManifest,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
+    generate:generate,regenerateSubtree:regenerateSubtree,inspectSubtreeRegeneration:inspectSubtreeRegeneration,getWorkflowManifest:getWorkflowManifest,createPrimitiveLayer:createPrimitiveLayer,sceneFamilies:sceneFamilies,sceneGrammars:sceneGrammars,validateSceneGrammar:validateSceneGrammar,applySceneGrammar:applySceneGrammar,generateScene:generateScene,createSceneRecipe:createSceneRecipe,validateSceneRecipe:validateSceneRecipe,restoreSceneFromRecipe:restoreSceneFromRecipe,applySceneLocks:applySceneLocks,presets:presets,preset:preset,createStage:createStage,evaluatePipeline:evaluate,isSafeSvgAttribute:isSafeSvgAttribute,
     createProject:createProject,validateProject:validateProject,allowedTags:allowedTags,appendTree:appendTree,walkTree:walkTree,findTreeNode:findTreeNode,render:render
   };
 })(globalThis);
