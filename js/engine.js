@@ -429,7 +429,7 @@
     if(!layer||!layer.tree||!nodeId)return {inspection:rejected("invalid-target","A generated layer and selected node are required.")};
     if(layer.locked)return {inspection:rejected("layer-locked","Cannot regenerate a locked layer.")};
     var source=layer.source||{},family=source.family||options.sceneFamily,generatedLayer=null,sourceParameters=source.parameters||{};
-    var raw={width:options.width||source.width,height:options.height||source.height,seed:options.seed,
+    var raw={width:options.width||source.width,height:options.height||source.height,seed:options.seed===undefined?source.seed:options.seed,
       density:options.density===undefined?sourceParameters.density:options.density,
       complexity:options.complexity===undefined?sourceParameters.complexity:options.complexity,
       palette:options.palette||source.palette};
