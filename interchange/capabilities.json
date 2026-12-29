@@ -1,14 +1,15 @@
 {
   "format": "ELI-LAB-CAPABILITY-MANIFEST",
   "formatVersion": 1,
-  "manifestVersion": "1.0.0",
+  "manifestVersion": "1.1.0",
   "source": {
     "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
-    "revision": "7fc2ddf2e399351ce9baeeac3605e9934e1be7f7",
+    "revision": "d2d811886e7d68257dbca17e01b6d62e90257e68",
     "ref": "main",
     "projectFormat": "ELI-LAB-SVG-COMPOSER",
     "projectSchemaVersion": 1,
-    "adapterContractVersion": "1.1.0"
+    "adapterContractVersion": "1.2.0",
+    "adapterCapabilitySchemaVersion": 1
   },
   "envelope": {
     "format": "ELI-LAB-CROSS-PROJECT-FIXTURE",
@@ -97,18 +98,61 @@
       "limitations": [
         "No transaction handshake, change subscription, typed definition export or complete loss report."
       ]
+    },
+    {
+      "id": "svg.regeneration.subtree",
+      "version": 1,
+      "status": "implemented",
+      "scope": "selected generated subtree replacement using existing generator registry or semantic scene slot",
+      "limitations": [
+        "Ancestor sibling topology must remain compatible.",
+        "Only generated layers and semantic scene assemblies are supported.",
+        "Generated node IDs are not deterministic across runs."
+      ]
+    },
+    {
+      "id": "svg.regeneration.inspection",
+      "version": 1,
+      "status": "implemented",
+      "scope": "non-mutating preflight with stable reason codes for source support and topology compatibility"
+    },
+    {
+      "id": "svg.compatibility-report",
+      "version": 1,
+      "status": "implemented",
+      "scope": "validation and explicit preserved/lossy/rejected feature reporting"
     }
   ],
   "unsupportedSemantics": [
     {
-      "id": "svg.external-resource-reference",
-      "handling": "rejected",
-      "reason": "External resource references are excluded by safe import."
-    },
-    {
       "id": "svg.pipeline-presets",
       "handling": "preserved-extension",
-      "reason": "Standalone pipeline semantics are outside HENKEI I0-I4."
+      "reason": "Standalone SVG filter stage descriptors are retained but are not HENKEI physical-process semantics."
+    },
+    {
+      "id": "svg.semantic-scene-grammar",
+      "handling": "preserved-extension",
+      "reason": "Scene roles, slots and constraints need an explicit consumer-side mapping."
+    },
+    {
+      "id": "svg.text-metrics",
+      "handling": "lossy",
+      "reason": "Text is retained, but geometry and font metrics are conservative and renderer-dependent."
+    },
+    {
+      "id": "svg.external-resource-reference",
+      "handling": "rejected",
+      "reason": "External href and CSS url() resources are rejected by safe import."
+    },
+    {
+      "id": "svg.active-or-unsupported-content",
+      "handling": "rejected",
+      "reason": "Scripts, event handlers and elements outside the allowlist are rejected."
+    },
+    {
+      "id": "svg.non-generated-subtree",
+      "handling": "unsupported",
+      "reason": "Imported SVG and non-semantic scene extras have no procedural source for regeneration."
     }
   ],
   "identity": {
@@ -123,6 +167,15 @@
     "generatedIdsDeterministic": false
   },
   "fixtureSet": [
-    "fixtures/vector-tree-v1.json"
-  ]
+    "fixtures/vector-tree-v1.json",
+    "fixtures/nested-vector-v1.json",
+    "fixtures/generator-regeneration-v1.json",
+    "fixtures/pipeline-descriptors-v1.json"
+  ],
+  "schemas": {
+    "manifest": 1,
+    "adapterCapabilityManifest": 1,
+    "project": 1,
+    "crossProjectFixture": 1
+  }
 }
