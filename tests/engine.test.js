@@ -448,3 +448,35 @@ test("subtree regeneration rejects unsupported sources and unmappable paths with
   generated.tree.nodeId = "grid-root";
   assert.throws(() => engine.regenerateSubtree(generated, "missing-node", { width: 600, height: 400, seed: 3 }), /no longer in the generated tree/);
 });
+
+
+test("subtree regeneration inspection is non-mutating and reports stable compatibility codes", () => {
+  const engine = loadEngine();
+  const layer = engine.generate("geometry-field", { width: 900, height: 600, seed: 11, density: 4, complexity: 5, palette: "mono" });
+  let nextId = 0;
+  engine.walkTree(layer.tree, node => { node.nodeId = node.nodeId || "inspect-" + (++nextId); });
+  const selectedId = layer.tree.children[0].nodeId;
+  const before = JSON.stringify(layer);
+  const report = engine.inspectSubtreeRegeneration(layer, selectedId, { width: 900, height: 600, seed: 19 });
+  assert.equal(report.supported, true);
+  assert.equal(report.status, "supported");
+  assert.equal(report.reasonCode, "ready");
+  assert.equal(report.preservesSelectedNodeIdentity, true);
+  assert.equal(report.leavesUnrelatedSiblingsUntouched, true);
+  assert.equal(JSON.stringify(layer), before);
+
+  const imported = { id: "imported", tree: { tag: "g", nodeId: "root", attrs: {}, children: [] }, source: { type: "imported-svg" } };
+  const unsupported = engine.inspectSubtreeRegeneration(imported, "root", { seed: 2 });
+  assert.equal(unsupported.supported, false);
+  assert.equal(unsupported.reasonCode, "unsupported-source");
+
+  const variable = engine.generate("modular-grid", { width: 900, height: 600, seed: 3, density: 2, complexity: 5 });
+  let variableId = 0;
+  engine.walkTree(variable.tree, node => { node.nodeId = node.nodeId || "inspect-variable-" + (++variableId); });
+  const variableBefore = JSON.stringify(variable);
+  const incompatible = engine.inspectSubtreeRegeneration(variable, variable.tree.children[0].nodeId,
+    { width: 900, height: 600, seed: 4, density: 10, complexity: 5 });
+  assert.equal(incompatible.supported, false);
+  assert.equal(incompatible.reasonCode, "topology-mismatch");
+  assert.equal(JSON.stringify(variable), variableBefore);
+});
