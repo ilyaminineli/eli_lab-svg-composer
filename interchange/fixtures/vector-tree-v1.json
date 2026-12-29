@@ -4,7 +4,7 @@
   "fixtureId": "svg-composer.vector-tree.v1",
   "source": {
     "repository": "https://github.com/ilyaminineli/eli_lab-svg-composer",
-    "revision": "d2d811886e7d68257dbca17e01b6d62e90257e68",
+    "revision": "811dcf907860b3b7dfbd1ba1680c291b97ce521e",
     "projectFormat": "ELI-LAB-SVG-COMPOSER",
     "projectSchemaVersion": 1,
     "adapterContractVersion": "1.2.0",
