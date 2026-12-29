@@ -11,15 +11,28 @@ const nestedFixture = JSON.parse(fs.readFileSync(path.join(root, "interchange/fi
 const generatorFixture = JSON.parse(fs.readFileSync(path.join(root, "interchange/fixtures/generator-regeneration-v1.json"), "utf8"));
 const pipelineFixture = JSON.parse(fs.readFileSync(path.join(root, "interchange/fixtures/pipeline-descriptors-v1.json"), "utf8"));
 
-test("capability manifest and fixture pin a compatible source revision", () => {
+test("capability manifest and fixtures pin explicit compatible schemas and source revision", () => {
   assert.equal(manifest.format, "ELI-LAB-CAPABILITY-MANIFEST");
   assert.equal(manifest.formatVersion, 1);
+  assert.equal(manifest.manifestVersion, "1.1.0");
+  assert.equal(manifest.schemas.adapterCapabilityManifest, 1);
+  assert.equal(manifest.source.adapterContractVersion, "1.2.0");
+  assert.equal(manifest.source.adapterCapabilitySchemaVersion, 1);
   assert.match(manifest.source.revision, /^[0-9a-f]{40}$/);
-  assert.equal(fixture.format, "ELI-LAB-CROSS-PROJECT-FIXTURE");
-  assert.equal(fixture.formatVersion, 1);
-  assert.equal(fixture.source.revision, manifest.source.revision);
-  const declared = new Map(manifest.features.map((feature) => [feature.id, feature.version]));
-  for (const capability of fixture.capabilities) assert.equal(declared.get(capability.id), capability.version);
+  const declared = new Map(manifest.features.map(feature => [feature.id, feature.version]));
+  for (const item of [fixture, nestedFixture, generatorFixture, pipelineFixture]) {
+    assert.equal(item.format, "ELI-LAB-CROSS-PROJECT-FIXTURE");
+    assert.equal(item.formatVersion, 1);
+    assert.equal(item.source.revision, manifest.source.revision, item.fixtureId);
+    assert.equal(item.source.adapterContractVersion, "1.2.0", item.fixtureId);
+    for (const capability of item.capabilities) assert.equal(declared.get(capability.id), capability.version, item.fixtureId);
+  }
+  assert.deepEqual(manifest.fixtureSet, [
+    "fixtures/vector-tree-v1.json",
+    "fixtures/nested-vector-v1.json",
+    "fixtures/generator-regeneration-v1.json",
+    "fixtures/pipeline-descriptors-v1.json"
+  ]);
 });
 
 test("vector fixture validates with the native SVG Composer project validator", () => {
@@ -127,7 +140,7 @@ test("pipeline fixture matches the registered standalone preset-stage descriptor
     id: stage.id, version: 1, name: stage.name, category: stage.category,
     renderer: stage.renderer, defaultIntensity: stage.intensity
   }));
-  assert.deepEqual(actual, pipelineFixture.stages);
+  assert.deepEqual(JSON.parse(JSON.stringify(actual)), pipelineFixture.stages);
   const stack = pipelineFixture.stages.map(stage => engine.createStage(stage.id));
   const identities = stack.map(stage => stage.id);
   stack[2].enabled = false;
